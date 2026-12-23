@@ -1,8 +1,8 @@
 // 월드 프리셋: 데스크·외출·발표 3종 3DoF 공간을 전환하고 고개+집기로 조작·재배치
 
-import { head, startHead, recenter } from '../head.js?v=12-23-1715';
-import { el } from './dom.js?v=12-23-1715';
-import { DIRS, clamp, wrap, project, unproject, createView } from './world.js?v=12-23-1715';
+import { head, startHead, recenter } from '../head.js?v=12-23-1720';
+import { el } from './dom.js?v=12-23-1720';
+import { DIRS, clamp, wrap, project, unproject, createView } from './world.js?v=12-23-1720';
 
 const STORE_KEY = 'rayhud.presets';
 const ACTIVE_PX = 240; // 화면 가운데에서 이 안에 들어온 가장 가까운 카드를 활성 창으로 판정

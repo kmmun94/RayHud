@@ -110,6 +110,25 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
 .pointer-tile.is-pick { outline: 6px solid #5ec8ff; outline-offset: 2px; }
 #pointer-tip { position: absolute; left: 12px; right: 12px; bottom: 20px; min-height: 68px; font-size: 24px; }
 
+/* 손목 리듬 */
+#rhythm-score { position: absolute; left: 0; right: 0; top: 16px; font-size: 34px; text-align: center; }
+#rhythm-state { position: absolute; left: 0; right: 0; top: 60px; }
+#rhythm-msg { position: absolute; left: 24px; right: 24px; top: 490px; font-size: 30px; font-weight: 700; color: #fff; }
+#rhythm-tip { position: absolute; left: 12px; right: 12px; bottom: 24px; font-size: 22px; }
+.rhythm-field.is-idle { opacity: 0.25; }
+.rhythm-field.is-idle ~ #rhythm-msg { top: 190px; font-weight: 400; line-height: 1.6; }
+.rhythm-lane { position: absolute; left: 215px; top: 90px; width: 170px; height: 390px; border-radius: 20px; background: linear-gradient(transparent, #14222b); }
+.rhythm-lane.is-on { background: linear-gradient(transparent, #0a4a6e); }
+.rhythm-line { position: absolute; left: 30px; right: 30px; top: 428px; height: 4px; background: #9bb; }
+.rhythm-note {
+  position: absolute; left: 230px; top: -28px; width: 140px; height: 56px; border-radius: 28px;
+  display: grid; place-items: center; background: #5ec8ff; color: #1a1200; font-size: 26px; font-weight: 700; will-change: transform;
+}
+.rhythm-note.is-pinch { background: #ffb347; }
+.rhythm-note.is-hit { background: #7ae582; }
+.rhythm-note.is-miss { background: #803a34; }
+#rhythm-catch { position: absolute; left: 220px; top: 464px; width: 160px; height: 14px; border-radius: 7px; background: #fff; will-change: transform; }
+
 /* 곁눈 신호 */
 #signal { width: 220px; height: 220px; flex: none; display: grid; place-items: center; font-size: 90px; font-weight: 700; }
 #signal.color { border-radius: 40px; }
