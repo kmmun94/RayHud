@@ -10,6 +10,7 @@ import { RAD, DIRS, wrap, clamp, project } from './world.js?v=12-24-0836';
 const EYE = { min: 80, max: 210, first: 160 }; // 눈높이(cm)
 const MIN_DOWN = 3;     // 바닥을 이보다 덜 내려다보면 너무 먼 것으로 봄(도)
 const MAX_UP = 75;      // 꼭대기를 이보다 올려다보면 너무 가까운 것으로 봄(도)
+const MAX_SIDE = 10;    // 꼭대기를 겨눌 때 세로선에서 옆으로 벗어날 수 있는 각도(도)
 const ERR_DEG = 1;      // 오차 표시에 쓰는 겨눔 오차(도)
 const MAX_LEVEL = 30;   // 거울로 맞춘 값이 이보다 크면 다시 요청(도)
 const BACK_MS = 100;    // 집는 순간의 고개 흔들림을 피하려고 이만큼 전까지의 값만 사용
@@ -103,6 +104,9 @@ export default {
       return { yaw: wrap(first.yaw + yaw / n), pitch: pitch / n };
     }
 
+    // 바닥 바로 위가 아니면 거리가 달라 높이를 셀 수 없음. 위를 볼수록 같은 좌우 각도도 실제로는 덜 벗어남
+    const aside = (at) => Math.abs(wrap(at.yaw - base.yaw)) * Math.cos(at.pitch * RAD) > MAX_SIDE;
+
     function begin(next, text = '') {
       mode = next;
       note = text;
@@ -125,7 +129,11 @@ export default {
       if (mode === 'done') return begin('base');
       const at = steady(now);
       if (mode === 'mirror') {
-        if (!live()) return;
+        if (!live()) {
+          note = '';
+          startHead();
+          return;
+        }
         const level = at.pitch + (leveled() ? set.level : 0);
         if (Math.abs(level) > MAX_LEVEL) return void (note = '너무 기울어짐. 눈높이 거울을 보고 다시');
         Object.assign(set, { level, setup: headSetup() });
@@ -138,6 +146,7 @@ export default {
         mode = 'top';
         note = '';
       } else {
+        if (aside(at)) return; // 안내는 tip()에서 계속 보여 줌
         if (at.pitch <= base.pitch) return void (note = '꼭대기가 바닥보다 낮음');
         if (at.pitch > MAX_UP) return void (note = '너무 가까움. 물러서서 다시');
         top = at;
@@ -152,7 +161,7 @@ export default {
       if (mode !== 'top' && mode !== 'done') return ['', ''];
       const end = top ?? eye;
       const dist = `거리 ${far(distanceOf(set.eye, base.pitch))}`;
-      if (end.pitch <= base.pitch || end.pitch > MAX_UP) return ['', dist];
+      if (end.pitch <= base.pitch || end.pitch > MAX_UP || aside(end)) return ['', dist];
       const error = top ? ` · 오차 약 ±${cm(errorOf(set.eye, base.pitch, end.pitch))}` : '';
       return [cm(heightOf(set.eye, base.pitch, end.pitch)), dist + error];
     }
@@ -161,8 +170,10 @@ export default {
       if (head.state === 'wait') return HEAD_TEXT.wait;
       const noHead = live() ? '' : `\n${HEAD_TEXT[head.state]}. 밀어서 시점 이동`;
       if (mode === 'idle') return `${note ? `${note}\n` : ''}아래로 밀면 수평 맞추기${leveled() ? '(맞춰 둠)' : '(더 정확)'}`;
+      if (mode === 'mirror' && !live()) return `${HEAD_TEXT[head.state]}. 집으면 다시 켜기\n위로 밀면 처음으로`;
       if (mode === 'mirror') return note || '거울 속 내 눈을 십자에 맞추고 집기';
       if (mode === 'base') return `${note || '물건이 바닥에 닿은 곳을 겨누고 집기'}${noHead}`;
+      if (mode === 'top' && aside(eye)) return `옆으로 벗어남. 겨눈 바닥 바로 위로${noHead}`;
       if (mode === 'top') return `${note || '바로 위 꼭대기를 겨누고 집기'}${noHead}`;
       return `눈높이 ◀ ${set.eye}cm ▶ · 집으면 다시`;
     }
@@ -199,6 +210,8 @@ export default {
             if (!live() && head.state !== 'wait') startHead();
             begin('mirror');
           }
+        } else if (mode === 'mirror') {
+          if (dy > 0) begin('idle');
         } else if (!live()) {
           look = { yaw: wrap(look.yaw + dx), pitch: clamp(look.pitch + dy, -80, 80) };
         }
