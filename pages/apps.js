@@ -1,7 +1,7 @@
 // 웹앱 모음: 추천 MRBD 웹앱을 분류별로 골라 원본 HTTPS 주소로 바로 실행
 
-import { el } from './dom.js?v=12-24-0850';
-import { traceApps } from './apps-trace.js?v=12-24-0850';
+import { el } from './dom.js?v=12-24-0857';
+import { traceApps } from './apps-trace.js?v=12-24-0857';
 
 const STORAGE_KEY = 'rayhud.apps.v1';
 const PER_PAGE = 4;
@@ -236,18 +236,13 @@ export default {
       }
     }
 
-    // 뒤로 가기(BFCache 포함) 복귀 시 마지막 선택 항목 복원
-    addEventListener('pageshow', (e) => {
-      if (e.persisted && !root.hidden) render(true);
-    });
-
     render(false);
     const trace = traceApps(root);
 
     return {
-      enter() {
+      enter(signal) {
         render(true);
-        trace.enter();
+        trace.enter(signal);
       },
       key(key) {
         if (key === 'PageDown' || key === ']') {

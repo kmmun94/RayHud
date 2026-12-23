@@ -1,7 +1,7 @@
 // 고개 방향(좌우·상하 각도). 정면 맞추기를 한 자세가 0도, 오른쪽과 위가 +
 
-import { log } from './log.js?v=12-24-0850';
-import { wake } from './loop.js?v=12-24-0850';
+import { log } from './log.js?v=12-24-0857';
+import { wake } from './loop.js?v=12-24-0857';
 
 const RAD = Math.PI / 180;
 const FLIP_KEY = 'rayhud.flipPitch';
@@ -133,7 +133,8 @@ function onOrientation(e) {
   onPose(columns(e));
 }
 
-function onQuaternion() {
+function onQuaternion(e) {
+  if (e.target !== sensor) return;
   const q = sensor?.quaternion;
   if (!q || q.length < 4 || !Array.from(q).every(Number.isFinite)) return;
   head.rawText = `q ${Array.from(q, (v) => v.toFixed(2)).join(' ')}`;
@@ -268,6 +269,9 @@ function forget() {
   raw = null;
   zero = null;
   head.yaw = head.pitch = head.fastYaw = head.fastPitch = 0;
+  head.zeroYaw = head.zeroPitch = 0;
+  head.hz = rateCount = lastAt = 0;
+  rateAt = performance.now();
   head.frameId++;
 }
 
@@ -308,7 +312,16 @@ export async function startHead() {
   open();
 }
 
-// 화면이 숨겨지면 바로 끔. 브라우저도 숨긴 화면의 센서를 멈추므로 기준 방향은 전과 같이 그대로 둠
-addEventListener('pagehide', close);
-addEventListener('pageshow', open);
-document.addEventListener('visibilitychange', () => { if (document.hidden) close(); else open(); });
+// 상대 센서를 다시 켜면 정면이 달라질 수 있음. 숨긴 동안의 기준으로 위치를 확정하지 않음
+function suspend() {
+  clearTimeout(graceTimer);
+  graceTimer = 0;
+  if (!running) return;
+  close();
+  forget();
+}
+addEventListener('pagehide', suspend);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) suspend();
+  else if (inUse) useHead(true);
+});

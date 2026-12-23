@@ -1,8 +1,8 @@
 // 위치·마이크·카메라 실기 권한 시험 (버튼을 눌렀을 때만 요청)
 
-import { el, setText } from './dom.js?v=12-24-0850';
-import { IDLE, wake } from '../loop.js?v=12-24-0850';
-import { log } from '../log.js?v=12-24-0850';
+import { el, setText } from './dom.js?v=12-24-0857';
+import { IDLE, wake } from '../loop.js?v=12-24-0857';
+import { log } from '../log.js?v=12-24-0857';
 
 const GEO_TIMEOUT_MS = 10000;
 const ASKING = '요청 중…';
@@ -60,7 +60,7 @@ async function deviceFacts(name, kind) {
 export default {
   className: 'perm-page',
   mount(root) {
-    let sessionToken = 0;
+    let geoRun = 0;
     let micRun = 0; // 요청 번호. 멈추거나 다시 누르면 늘려, 늦게 열린 앞 요청을 바로 닫음
     let camRun = 0;
     let micStream = null;
@@ -85,7 +85,8 @@ export default {
     );
 
     // 위치 결과 카드
-    const geoStateEl = el('p', { id: 'perm-geo-state', className: 'perm-val', text: '위치 버튼을 눌러 확인' });
+    const geoPrompt = '위치 버튼을 눌러 확인';
+    const geoStateEl = el('p', { id: 'perm-geo-state', className: 'perm-val', text: geoPrompt });
     const geoCard = el('section', { className: 'perm-card perm-card-geo' },
       el('span', { className: 'perm-tag perm-tag-geo', text: '위치' }),
       geoStateEl,
@@ -108,8 +109,11 @@ export default {
     function setTone(node, tone, detail = '') {
       node.classList.toggle('is-ok', tone === 'ok');
       node.classList.toggle('is-err', tone === 'err');
-      // 결과 문구를 넣은 뒤 기록. 성공·실패만
-      if (tone) queueMicrotask(() => log('권한', `${TAGS.get(node) || ''} ${tone === 'ok' ? '성공' : '실패'} · ${node.textContent}${detail && ` · ${detail}`}`));
+      if (!tone) return;
+      const result = `${TAGS.get(node)} ${tone === 'ok' ? '성공' : '실패'}`;
+      // 위치는 좌표와 오류 원문을 기록하지 않음
+      if (node === geoStateEl) log('권한', result);
+      else log('권한', `${result} · ${node.textContent}${detail && ` · ${detail}`}`);
     }
 
     TAGS.set(geoStateEl, '위치').set(micStateEl, '마이크').set(camStateEl, '카메라');
@@ -156,7 +160,9 @@ export default {
     }
 
     function stopAll({ markStopped = false } = {}) {
-      sessionToken++;
+      geoRun++;
+      geoStateEl.textContent = geoPrompt;
+      setTone(geoStateEl, null);
       const hadMic = Boolean(micStream);
       const hadCam = Boolean(camStream);
       stopMic();
@@ -182,12 +188,12 @@ export default {
         setTone(geoStateEl, 'err');
         return;
       }
-      const token = sessionToken;
+      const run = ++geoRun;
       geoStateEl.textContent = `위치 ${ASKING}`;
       setTone(geoStateEl, null);
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          if (token !== sessionToken) return;
+          if (run !== geoRun) return;
           const lat = pos.coords.latitude.toFixed(4);
           const lon = pos.coords.longitude.toFixed(4);
           const acc = Math.round(pos.coords.accuracy);
@@ -195,10 +201,10 @@ export default {
           setTone(geoStateEl, 'ok');
         },
         (err) => {
-          if (token !== sessionToken) return;
+          if (run !== geoRun) return;
           const codeName = GEO_CODES[err?.code] || 'ERROR';
           geoStateEl.textContent = fmtError({ name: codeName, message: err?.message }, '위치 확인 실패');
-          setTone(geoStateEl, 'err', err?.message);
+          setTone(geoStateEl, 'err');
         },
         { timeout: GEO_TIMEOUT_MS, maximumAge: 0 },
       );
@@ -295,13 +301,11 @@ export default {
       el('div', { className: 'buttons perm-actions' }, geoBtn, micBtn, camBtn, stopBtn),
     );
 
-    addEventListener('pagehide', () => stopAll());
-    document.addEventListener('visibilitychange', () => {
-      if (document.hidden) stopAll();
-    });
-
     return {
-      enter() {
+      enter(signal) {
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) stopAll();
+        }, { signal });
         geoBtn.focus();
       },
       leave() {

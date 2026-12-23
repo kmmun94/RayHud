@@ -1,6 +1,6 @@
 // 주변 방향에 고정(3DoF)하는 화면의 공용 계산. 방향(도)과 화면 위치(px) 변환, 기준 방향 유지
 
-import { head } from '../head.js?v=12-24-0850';
+import { head } from '../head.js?v=12-24-0857';
 
 export const RAD = Math.PI / 180;
 export const FOCAL = 300 / Math.tan(7 * RAD); // 600px 화면이 약 14도. 1도에 약 43px
@@ -27,13 +27,19 @@ export function unproject(at, eye) {
   return { yaw: wrap(eye.yaw + Math.atan2(a, b) / RAD), pitch: Math.atan2(c, Math.hypot(a, b)) / RAD };
 }
 
-// 바라보는 방향. 처음 기준을 잡은 뒤에는 다른 화면에서 정면을 다시 맞춰도 유지
+// 화면에서 보이는 만큼만 방향을 옮김. 시야 밖은 투영 오차가 커서 조정하지 않음
+export function offsetDirection(dir, eye, dx, dy) {
+  const at = project(dir, eye);
+  if (!at || Math.abs(at.x) > 300.001 || Math.abs(at.y) > 300.001) return null;
+  return unproject({ x: clamp(at.x + dx, -300, 300), y: clamp(at.y + dy, -300, 300) }, eye);
+}
+
+// 화면마다 처음 바라본 방향이 정면. 이 화면의 재정렬은 머리 센서와 다른 화면의 기준을 바꾸지 않음
 export function createView() {
   let anchor = null;
   const view = {
     eye: { yaw: 0, pitch: 0 },
     frame: null, // 기준의 번호. 값이 달라지면 전에 정한 방향은 쓸 수 없음
-    anchored: () => anchor !== null,
     reset: () => { anchor = null; },
     // look은 센서가 없을 때 쓰는 시점
     update(look) {
@@ -44,10 +50,12 @@ export function createView() {
       }
       // 축·부호·센서가 바뀌면 절대 방향 기준도 바뀌므로 기준을 다시 잡음
       if (anchor && anchor.frame !== head.frameId) anchor = null;
-      anchor ??= { yaw: head.zeroYaw, pitch: head.zeroPitch, frame: head.frameId };
+      const yaw = head.fastYaw + head.zeroYaw;
+      const pitch = head.fastPitch + head.zeroPitch;
+      anchor ??= { yaw, pitch, frame: head.frameId };
       view.frame = head.frameId;
       // 필터 지연이 있으면 고정한 것이 고개를 따라왔다 돌아가므로 필터 없는 값 사용
-      view.eye = { yaw: wrap(head.fastYaw + head.zeroYaw - anchor.yaw), pitch: head.fastPitch + head.zeroPitch - anchor.pitch };
+      view.eye = { yaw: wrap(yaw - anchor.yaw), pitch: pitch - anchor.pitch };
     },
   };
   return view;

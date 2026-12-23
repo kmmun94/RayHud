@@ -1,9 +1,9 @@
 // 날씨: 서울의 지금 날씨와 몇 시간 뒤, 내일, 미세먼지. 이 화면을 열었을 때만 Open-Meteo에 접속
 // 고정된 서울시청 좌표만 보냄. 위치 권한과 계정·키 미사용
 
-import { log } from '../log.js?v=12-24-0850';
-import { wake } from '../loop.js?v=12-24-0850';
-import { el, setText } from './dom.js?v=12-24-0850';
+import { log } from '../log.js?v=12-24-0857';
+import { wake } from '../loop.js?v=12-24-0857';
+import { el, setText } from './dom.js?v=12-24-0857';
 
 const PLACE = 'latitude=37.5665&longitude=126.978&timezone=Asia%2FSeoul&timeformat=unixtime';
 const FORECAST = `https://api.open-meteo.com/v1/forecast?${PLACE}&forecast_days=3`
@@ -46,9 +46,9 @@ function grade(value, limits) {
 const deg = (v) => `${Math.round(v) || 0}°`; // -0°를 0°로
 const ok = (...values) => values.every(Number.isFinite);
 
-async function getJson(url) {
+async function getJson(url, signal) {
   const res = await fetch(url, {
-    cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: AbortSignal.timeout(TIMEOUT_MS),
+    cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal,
   });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
@@ -99,7 +99,7 @@ export default {
   className: 'weather-page',
   mount(root) {
     let data = null;   // { at, now, hours, days, air }
-    let busy = false;
+    let request = null;
     let failed = '';
     let nextAt = 0;    // 다음에 저절로 받을 시각
 
@@ -124,31 +124,46 @@ export default {
       airBox, hoursBox, nextEl, tipEl, mainBtn,
     );
 
+    function cancel() {
+      request?.abort();
+      request = null;
+    }
+
     async function refresh() {
-      if (busy) return;
-      busy = true;
+      if (request || root.hidden || document.hidden) return;
+      const mine = new AbortController();
+      request = mine;
+      const timer = setTimeout(() => mine.abort(), TIMEOUT_MS);
+      mine.signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
       failed = '';
       wake();
       try {
         // 미세먼지만 실패하면 날씨는 그대로 보여 줌
         const [forecast, air] = await Promise.all([
-          getJson(FORECAST).then(pickForecast),
-          getJson(AIR).then(({ current: c }) => (ok(c.pm10, c.pm2_5) ? [c.pm10, c.pm2_5] : null)).catch(() => null),
+          getJson(FORECAST, mine.signal).then(pickForecast),
+          getJson(AIR, mine.signal).then(({ current: c }) => (ok(c.pm10, c.pm2_5) ? [c.pm10, c.pm2_5] : null)).catch(() => null),
         ]);
+        if (request !== mine) return;
         data = { at: Date.now(), ...forecast, air };
         nextAt = data.at + FRESH_MS;
         try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch { /* 이번 실행에만 */ }
       } catch (err) {
+        if (request !== mine) return;
         failed = navigator.onLine === false ? '연결 없음' : '받지 못함';
         nextAt = Date.now() + RETRY_MS;
         log('날씨', `받기 실패 ${err.name} ${err.message}`);
       } finally {
-        busy = false;
-        wake();
+        // 예보 실패 시에도 아직 응답이 없는 미세먼지 요청을 정리
+        mine.abort();
+        if (request === mine) {
+          request = null;
+          wake();
+        }
       }
     }
 
     function render(now) {
+      const busy = Boolean(request);
       const has = Boolean(data);
       const at = has ? `${CLOCK.format(data.at)} 기준` : '';
       setText(timeEl, busy ? '받는 중…' : failed ? [failed, at].filter(Boolean).join(' · ') : at);
@@ -184,7 +199,11 @@ export default {
     }
 
     return {
-      enter() {
+      enter(signal) {
+        signal.addEventListener('abort', cancel, { once: true });
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) cancel();
+        }, { signal });
         data ??= load();
         failed = '';
         nextAt = data ? data.at + FRESH_MS : 0;
@@ -199,10 +218,10 @@ export default {
       frame() {
         const now = Date.now();
         if (data && now - data.at > KEEP_MS) data = null;
-        if (now >= nextAt && !busy) refresh();
+        if (now >= nextAt && !request) refresh();
         render(now);
         // 다음에 받을 때나, 칸의 시각이 바뀌는 다음 분까지 쉼
-        return busy ? 60000 : Math.min(60000, Math.max(1000, nextAt - now));
+        return request ? 60000 : Math.min(60000, Math.max(1000, nextAt - now));
       },
     };
   },

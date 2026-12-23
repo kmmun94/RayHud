@@ -1,8 +1,8 @@
 // 공간 카드: 카드를 집어 끌거나 고개로 옮겨 주변에 고정(3DoF)
 
-import { head, startHead, recenter } from '../head.js?v=12-24-0850';
-import { el, setText } from './dom.js?v=12-24-0850';
-import { DIRS, wrap, clamp, project, unproject, createView } from './world.js?v=12-24-0850';
+import { head, startHead } from '../head.js?v=12-24-0857';
+import { el, setText } from './dom.js?v=12-24-0857';
+import { DIRS, wrap, clamp, project, unproject, createView } from './world.js?v=12-24-0857';
 
 const EDGE = 230;       // 들고 있는 카드가 화면 가운데에서 벗어나는 한계(px)
 const DRAG_GAIN = 1;    // 밴드로 끈 거리의 배율
@@ -69,7 +69,14 @@ export default {
 
     const centerBtn = el('button', {
       id: 'space-center', type: 'button', text: '정면 맞추기',
-      on: { click: () => { look = { yaw: 0, pitch: 0 }; view.reset(); startHead(); } },
+      on: { click: () => {
+        cancelHold();
+        look = { yaw: 0, pitch: 0 };
+        view.reset();
+        if (head.state !== 'on' && head.state !== 'wait') startHead();
+        updateEye();
+        note = '걸어서 옮기면 정면 다시 맞추기';
+      } },
     });
     const resetBtn = el('button', {
       id: 'space-reset', type: 'button', text: '처음 배치',
@@ -93,19 +100,34 @@ export default {
     }
 
     function updateEye() {
+      const frame = view.frame;
       view.update(look);
       eye = view.eye;
+      if (frame !== view.frame && (held || press)) {
+        cancelHold();
+        note = '센서 기준이 바뀜 · 카드를 다시 집기';
+      }
+    }
+
+    function cancelHold() {
+      if (held) Object.assign(held.card, held.from);
+      held = null;
+      press = null;
     }
 
     function grab(c, drag) {
-      updateEye();
+      if (!drag) updateEye();
       const at = project(c, eye) ?? { x: 0, y: 0 };
       held = { card: c, x: clamp(at.x, -EDGE, EDGE), y: clamp(at.y, -EDGE, EDGE), from: { yaw: c.yaw, pitch: c.pitch }, drag };
       c.node.focus({ preventScroll: true });
     }
 
     function place() {
+      // 마지막 밀기와 집기가 같은 프레임에 들어와도 현재 위치를 저장
+      updateEye();
+      if (!held) return;
       const { card: c } = held;
+      Object.assign(c, unproject(held, eye));
       held = null;
       viewed = c;
       const side = (v, plus, minus) => `${v < 0 ? minus : plus} ${Math.abs(Math.round(v))}°`;
@@ -176,6 +198,8 @@ export default {
     });
     root.addEventListener('pointermove', (e) => {
       if (e.pointerId !== press?.id) return;
+      updateEye();
+      if (!press) return;
       const [dx, dy] = [e.clientX - press.x, e.clientY - press.y];
       if (!press.moved && Math.hypot(dx, dy) < MOVE_PX) return;
       press.moved = true;
@@ -213,15 +237,10 @@ export default {
       enter() {
         note = '';
         viewed = null;
-        if (head.state === 'on' && !view.anchored()) recenter();
         updateEye();
         (nearest(LOOK_PX)?.node ?? root).focus({ preventScroll: true });
       },
-      leave() {
-        if (held) Object.assign(held.card, held.from); // 들고 나가면 원래 자리로
-        held = null;
-        press = null;
-      },
+      leave: cancelHold,
       key(key) {
         if (!DIRS[key]) return false;
         if (held) nudge(DIRS[key]);

@@ -1,11 +1,11 @@
 // 화면 라우터. 주소의 # 뒤가 화면 이름, 뒤로 가기는 브라우저 기록 사용
 
-import { createRing } from './pages/ring.js?v=12-24-0850';
-import { setDraw } from './loop.js?v=12-24-0850';
-import { log } from './log.js?v=12-24-0850';
-import { el } from './pages/dom.js?v=12-24-0850';
-import { useHead } from './head.js?v=12-24-0850';
-import { HOME, GROUPS, PAGES } from './pages/index.js?v=12-24-0850';
+import { createRing } from './pages/ring.js?v=12-24-0857';
+import { setDraw } from './loop.js?v=12-24-0857';
+import { log } from './log.js?v=12-24-0857';
+import { el } from './pages/dom.js?v=12-24-0857';
+import { useHead } from './head.js?v=12-24-0857';
+import { HOME, GROUPS, PAGES } from './pages/index.js?v=12-24-0857';
 
 const SLOW_MS = 200; // 이보다 빨리 불러오면 안내 없이 바로 바꿈
 // 실행 중인 버전은 app.js 주소의 ?v=, 배포된 버전은 version.txt
@@ -13,8 +13,9 @@ const RUNNING = new URL(import.meta.url).searchParams.get('v');
 const app = document.getElementById('app');
 const views = {};
 let current = null; // 보이는 화면
+let lifetime = null; // 현재 화면의 이벤트와 비동기 작업을 한 번에 정리
 let wanted = null;  // 주소가 가리키는 화면. 불러오는 동안에는 current와 다름
-let turn = 0;       // 화면을 바꿀 때마다 증가. 늦게 끝난 불러오기가 지금 화면을 덮지 않게 함
+let navigation = null; // 새 주소로 바뀌면 이전 불러오기 안내와 재시도 요청 취소
 let lastKey = '없음';
 
 function open(id) {
@@ -46,8 +47,9 @@ function mount(id, page) {
 const pageUrl = (id) => `./pages/${id}.js${RUNNING ? `?v=${RUNNING}` : ''}`;
 
 // 화면 파일은 처음 열 때 불러옴. 메뉴는 이미 있으므로 바로 만듦
-async function load(id) {
+async function load(id, signal) {
   const { default: page } = await import(pageUrl(id));
+  if (signal.aborted) return; // import 자체는 취소할 수 없어 화면 생성 전에 확인
   // GitHub Pages는 ?v=를 무시하고 최신 파일을 줌. 실행 중에 새 버전이 배포됐으면 옛 파일과 섞어 쓰지 않음
   if (globalThis.rayhudBuilds.size > 1) throw new Error('mixed');
   if (!views[id]) mount(id, page);
@@ -58,26 +60,43 @@ async function show() {
   const name = pages.has(raw) ? raw : 'ring';
   if (name === wanted) return;
   wanted = name;
-  const mine = ++turn;
+  navigation?.abort();
+  navigation = new AbortController();
+  const { signal } = navigation;
   if (!views[name] && pages.get(name).mount) mount(name, pages.get(name));
   if (!views[name]) {
-    const slow = setTimeout(() => { if (mine === turn) showLoading('불러오는 중…'); }, SLOW_MS);
+    const slow = setTimeout(() => showLoading('불러오는 중…'), SLOW_MS);
+    const cancel = () => clearTimeout(slow);
+    signal.addEventListener('abort', cancel, { once: true });
     let error = null;
-    try { await load(name); } catch (err) { error = err; }
-    clearTimeout(slow);
-    if (mine !== turn) return; // 그 사이 뒤로 가거나 다른 화면을 엶
+    try { await load(name, signal); } catch (err) { error = err; }
+    cancel();
+    signal.removeEventListener('abort', cancel);
+    if (signal.aborted) return;
     if (error) return failLoading(name, error);
   }
   enter(name);
 }
 
+// 손목 모듈은 필요한 화면이 불러옴. 시작·중지는 한곳에서 짝을 맞춤
+function leave(reason = 'route') {
+  if (!lifetime) return;
+  lifetime.abort(reason);
+  lifetime = null;
+  const ctrl = views[current]?.ctrl;
+  ctrl?.useWrist?.(false);
+  ctrl?.leave?.();
+}
+
 function enter(name) {
   if (name === current) return;
-  views[current]?.ctrl?.leave?.();
+  leave();
   current = name;
   for (const id in views) views[id].root.hidden = id !== name;
+  lifetime = new AbortController();
   useHead(Boolean(views[name].head)); // enter보다 먼저 켜야 화면이 센서를 다시 요청하지 않음
-  views[name].ctrl?.enter?.();
+  views[name].ctrl?.useWrist?.(true);
+  views[name].ctrl?.enter?.(lifetime.signal);
   setDraw(views[name].ctrl?.frame, pages.get(name)?.title);
 }
 
@@ -106,23 +125,37 @@ function failLoading(name, err) {
 // 먼저 파일을 캐시 없이 받아, 연결이 없을 때 앱이 닫히거나 섞인 파일을 다시 쓰지 않게 함
 async function retryLoading() {
   const id = wanted;
-  const mine = turn;
+  if (!id || loadRetry.hidden) return;
+  const { signal } = navigation;
   showLoading('다시 받는 중…');
   const files = performance.getEntriesByType('resource').map((e) => e.name).filter((url) => /\.js(\?|$)/.test(url));
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  const timer = setTimeout(cancel, 10000);
+  signal.addEventListener('abort', cancel, { once: true });
   try {
     const all = await Promise.all([...new Set([...files, new URL(pageUrl(id), import.meta.url).href])]
-      .map((url) => fetch(url, { cache: 'reload', signal: AbortSignal.timeout(10000) })));
+      .map((url) => fetch(url, { cache: 'reload', signal: controller.signal })));
     if (!all.every((res) => res.ok)) throw new Error('status');
-    if (mine === turn) location.reload();
+    if (!signal.aborted) location.reload();
   } catch {
-    if (mine === turn) showLoading('연결을 확인하고 다시 시도하세요', true);
+    cancel();
+    if (!signal.aborted) showLoading('연결을 확인하고 다시 시도하세요', true);
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener('abort', cancel);
   }
 }
 
 addEventListener('hashchange', show);
-addEventListener('pagehide', () => views[current]?.ctrl?.leave?.());
-// 브라우저가 떠난 페이지를 그대로 되살리면 화면을 나갔다 온 것처럼 센서를 다시 켬
-addEventListener('pageshow', (e) => { if (e.persisted) views[current]?.ctrl?.enter?.(); });
+addEventListener('pagehide', () => {
+  navigation?.abort();
+  leave('pagehide');
+  current = wanted = null;
+  setDraw(null);
+});
+// 이전 페이지 복원 때도 현재 주소의 화면만 새 신호로 다시 시작
+addEventListener('pageshow', (e) => { if (e.persisted) show(); });
 addEventListener('keydown', (e) => {
   lastKey = e.key;
   if (views[current]?.ctrl?.key?.(e.key, e)) e.preventDefault();

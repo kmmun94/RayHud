@@ -1,10 +1,10 @@
 // 손목 포인터: 손목이 가리키는 쪽의 칸을 고르고 집어서 누르기. 켜진 칸 10개를 누르는 연습
 
-import { wrist, startWrist, stopWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-24-0850';
-import { log } from '../log.js?v=12-24-0850';
-import { IDLE } from '../loop.js?v=12-24-0850';
-import { el, setText } from './dom.js?v=12-24-0850';
-import { clamp, wrapDeg, valueBefore } from './dial.js?v=12-24-0850';
+import { wrist, useWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-24-0857';
+import { log } from '../log.js?v=12-24-0857';
+import { IDLE } from '../loop.js?v=12-24-0857';
+import { el, setText } from './dom.js?v=12-24-0857';
+import { clamp, wrapDeg, valueBefore } from './dial.js?v=12-24-0857';
 
 const GAIN = 13;        // 손목 1도당 커서 이동(px). 약 20도면 화면 끝
 const EDGE_X = 270;     // 커서가 가운데에서 벗어나는 한계(px)
@@ -129,17 +129,14 @@ export default {
     }
 
     return {
+      useWrist,
       enter() {
         mode = 'ready';
         goal = -1;
         note = '';
         pick = 1;
         history = [];
-        startWrist();
         mainBtn.focus({ preventScroll: true });
-      },
-      leave() {
-        stopWrist();
       },
       key(key) {
         if (key === 'Enter' && document.activeElement !== mainBtn) {

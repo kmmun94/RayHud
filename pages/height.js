@@ -1,11 +1,11 @@
 // 높이 재기: 물건의 바닥과 꼭대기를 차례로 겨눠 집으면 눈높이와 고개 각도로 거리와 높이를 계산
 // 바닥이 평평하고 같은 높이에 서 있을 때의 어림값. 카메라 미사용
 
-import { head, headSetup, startHead, HEAD_TEXT } from '../head.js?v=12-24-0850';
-import { log } from '../log.js?v=12-24-0850';
-import { IDLE } from '../loop.js?v=12-24-0850';
-import { el, setText } from './dom.js?v=12-24-0850';
-import { RAD, DIRS, wrap, clamp, project } from './world.js?v=12-24-0850';
+import { head, headSetup, startHead, HEAD_TEXT } from '../head.js?v=12-24-0857';
+import { log } from '../log.js?v=12-24-0857';
+import { IDLE } from '../loop.js?v=12-24-0857';
+import { el, setText } from './dom.js?v=12-24-0857';
+import { RAD, DIRS, wrap, clamp, project } from './world.js?v=12-24-0857';
 
 const EYE = { min: 80, max: 210, first: 160 }; // 눈높이(cm)
 const MIN_DOWN = 3;     // 바닥을 이보다 덜 내려다보면 너무 먼 것으로 봄(도)
@@ -116,11 +116,21 @@ export default {
       frame = live() ? head.frameId : null;
     }
 
+    // 새 기준의 값을 이전 기준의 평균에 섞지 않음
+    function syncFrame() {
+      const id = live() ? head.frameId : null;
+      if (id === frame) return true;
+      frame = id;
+      trail = [];
+      if (base) begin('base', '센서 기준이 바뀜. 처음부터 다시');
+      return false;
+    }
+
     async function pinch() {
       const now = performance.now();
       const repeated = now - pinchAt < PINCH_MS;
       pinchAt = now;
-      if (repeated || head.state === 'wait') return;
+      if (repeated || head.state === 'wait' || !syncFrame()) return;
       if (mode === 'idle') {
         if (!live()) await startHead();
         if (mode === 'idle' && !root.hidden) begin('base');
@@ -218,13 +228,8 @@ export default {
         return true;
       },
       frame(now) {
+        syncFrame();
         updateEye(now);
-        // 재는 도중 센서 기준이 바뀌면 앞서 겨눈 방향을 쓸 수 없음
-        const id = live() ? head.frameId : null;
-        if (id !== frame) {
-          if (base) begin('base', '센서 기준이 바뀜. 처음부터 다시');
-          frame = id;
-        }
         introBox.hidden = mode !== 'idle';
         crossEl.hidden = mode === 'idle' || mode === 'done';
         setText(introEl, `눈높이 ◀ ${set.eye}cm ▶\n키에서 12cm쯤 뺀 값. 좌우로 밀어 조절`);

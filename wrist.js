@@ -2,8 +2,8 @@
 // 공식 가이드: RelativeOrientationSensor({ sensorId: 'emg-wrist' }),
 // __imuQuatWrapped 감지 및 __imuQuatOrder(기본 wxyz) 변환 후 W3C [x, y, z, w]로 처리
 
-import { log } from './log.js?v=12-24-0850';
-import { wake } from './loop.js?v=12-24-0850';
+import { log } from './log.js?v=12-24-0857';
+import { wake } from './loop.js?v=12-24-0857';
 
 const RAD = Math.PI / 180;
 const FOREARM_AXIS = [0, 1, 0]; // 밴드 로컬 +Y: 전완이 가리키는 축
@@ -263,8 +263,7 @@ function openSensor() {
 
   s.addEventListener('error', (e) => {
     if (s !== sensor) return;
-    clearTimers();
-    detachSensor();
+    pauseWrist();
     const name = e?.error?.name || '';
     if (name === 'NotAllowedError') setState('denied');
     else if (name === 'NotReadableError') setState('unworn');
@@ -306,10 +305,12 @@ function beginProbe() {
   }, PROBE_STEP_MS);
 }
 
-export function startWrist() {
+// 화면을 열고 닫을 때 라우터가 호출. 3DoF 시험에서는 손목 버튼으로도 전환
+export function useWrist(on) {
+  if (!on) return stopWrist();
   if (sensor || probeTimer) return;
   wanted = true;
-  beginProbe();
+  if (!document.hidden) beginProbe();
 }
 
 function pauseWrist() {
@@ -321,22 +322,21 @@ function pauseWrist() {
   ref = null;
   settleCount = 0;
   lastTs = 0;
-  if (wrist.state === 'on' || wrist.state === 'wait') setState('off');
-}
-
-export function stopWrist() {
-  wanted = false;
-  pauseWrist();
-  setState('off');
-  wrist.order = '-';
   wrist.roll = 0;
   wrist.pitch = 0;
   wrist.yaw = 0;
   wrist.rollConf = 0;
+  if (wrist.state === 'on' || wrist.state === 'wait') setState('off');
 }
 
-// 페이지 이탈·화면 숨김 시 배터리 절약을 위해 반드시 센서 정지
-addEventListener('pagehide', stopWrist);
+function stopWrist() {
+  wanted = false;
+  pauseWrist();
+  if (wrist.state !== 'off') setState('off');
+  wrist.order = '-';
+}
+
+// 페이지 이탈은 라우터가 처리. 화면만 숨겼을 때는 복귀할 때 다시 시작
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     if (sensor || probeTimer) pauseWrist();

@@ -1,9 +1,9 @@
 // 머리 3DoF + 손목 뉴럴 밴드 3DoF 실시간 시험 화면
 
-import { head, startHead, recenter, HEAD_TEXT } from '../head.js?v=12-24-0850';
-import { wrist, startWrist, stopWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-24-0850';
-import { IDLE } from '../loop.js?v=12-24-0850';
-import { el, setText } from './dom.js?v=12-24-0850';
+import { head, startHead, recenter, HEAD_TEXT } from '../head.js?v=12-24-0857';
+import { wrist, useWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-24-0857';
+import { IDLE } from '../loop.js?v=12-24-0857';
+import { el, setText } from './dom.js?v=12-24-0857';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -70,7 +70,7 @@ export default {
       recenter();
       recenterWrist();
       if (head.state === 'off' || head.state === 'none') startHead();
-      if (!wristOff && wrist.state !== 'on' && wrist.state !== 'wait') startWrist();
+      if (!wristOff && wrist.state !== 'on' && wrist.state !== 'wait') useWrist(true);
       sim.hy = 0;
       sim.hp = 0;
       sim.wr = 0;
@@ -95,8 +95,7 @@ export default {
       on: {
         click: () => {
           wristOff = !wristOff;
-          if (wristOff) stopWrist();
-          else startWrist();
+          useWrist(!wristOff);
         },
       },
     });
@@ -143,9 +142,9 @@ export default {
     }
 
     return {
+      useWrist: (on) => useWrist(on && !wristOff),
       enter() {
         sim.mode = 'off';
-        if (!wristOff) startWrist();
         if (head.state === 'on') {
           recenter();
         } else if (head.state === 'off' && 'DeviceOrientationEvent' in window && !DeviceOrientationEvent.requestPermission) {
@@ -154,7 +153,6 @@ export default {
         zeroBtn.focus();
       },
       leave() {
-        stopWrist();
         sim.mode = 'off';
       },
       key(rawKey) {

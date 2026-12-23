@@ -84,7 +84,8 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 
 안경은 느리고 배터리가 작으므로 다음을 지킴.
 
-- 센서·통신은 쓰는 화면에서만 켬. 고개는 `head: true`를 적으면 `app.js`가 켜고 끔. 손목은 `enter`에서 `startWrist()`, `leave`에서 `stopWrist()`. 통신은 나가거나 숨겨지면 끊음
+- 센서·통신은 쓰는 화면에서만 켬. 고개는 화면 모듈에 `head: true` 선언. 손목은 `wrist.js`에서 가져온 `useWrist`를 `mount` 반환 객체에 포함. 화면 전환 시 `app.js`가 센서 사용 시작·중지 처리. 통신은 나가거나 숨겨지면 끊음
+- 화면마다 `enter(signal)`에 새 `AbortSignal` 전달. 화면에서만 필요한 이벤트와 요청에는 `{ signal }` 사용. 나갈 때 신호 취소 후 `leave()` 호출. 타이머는 신호 취소 시 또는 `leave()`에서 정리
 - 화면 파일은 처음 열 때 불러옴. `app.js`나 `pages/index.js`에서 화면 파일을 직접 import하지 않음
 - 바뀔 때만 그림. `frame`은 다음에 그릴 때까지의 시간(ms)을 돌려주고, 입력이나 센서 값만 기다리면 `IDLE`. 그 밖의 이유로 바뀌면 `wake()` 호출. 글자는 `setText`로 바꿈
 - 무거운 계산은 안경 밖(휴대폰·서버)에서 하고 결과만 받음

@@ -1,4 +1,4 @@
-import { el } from './dom.js?v=12-24-0850';
+import { el } from './dom.js?v=12-24-0857';
 
 export default {
   className: 'stack',
