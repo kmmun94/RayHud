@@ -64,6 +64,7 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | `pages/perm.js` | 위치·마이크·카메라 권한 시험 |
 | `pages/alert.js` | 고개 답장(잠깐 뜨는 질문에 끄덕임·가로젓기 응답) |
 | `pages/twist.js` | 손목 다이얼(손목 비틀기로 값 조절) |
+| `pages/pointer.js` | 손목 포인터(손목으로 가리켜 칸 고르기) |
 | `pages/check.js` | 입력 확인(고개 각도·원본 값) |
 | `pages/logs.js` | 기록(권한 결과·센서 상태·고개 답장 판정·다이얼) |
 

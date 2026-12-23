@@ -1,7 +1,7 @@
 // 기록: 안경에 저장된 최근 기록을 새것부터 보여 줌. 오류 이름을 그대로 읽어 전달하는 용도
 
-import { logItems, clearLog } from '../log.js?v=12-23-1650';
-import { el } from './dom.js?v=12-23-1650';
+import { logItems, clearLog } from '../log.js?v=12-23-1714';
+import { el } from './dom.js?v=12-23-1714';
 
 const PER_PAGE = 6;
 

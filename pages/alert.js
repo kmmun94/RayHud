@@ -1,8 +1,8 @@
 // 고개 답장: 잠깐 뜨는 예시 질문에 끄덕임(예)·가로젓기(아니오)로 답하기
 
-import { head, startHead, recenter, HEAD_TEXT } from '../head.js?v=12-23-1650';
-import { el } from './dom.js?v=12-23-1650';
-import { log } from '../log.js?v=12-23-1650';
+import { head, startHead, recenter, HEAD_TEXT } from '../head.js?v=12-23-1714';
+import { el } from './dom.js?v=12-23-1714';
+import { log } from '../log.js?v=12-23-1714';
 
 const SHOW_MS = 6000;   // 질문 표시 시간 (이후 저절로 사라지며 "답 없음")
 const GRACE_MS = 350;   // 뜬 직후 판정 무시 시간

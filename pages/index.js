@@ -1,22 +1,23 @@
 // 화면 목록. 시작 화면은 웹앱 + 묶음 3개로 고정하고, 새 화면은 묶음의 pages에만 추가
 
-import apps from './apps.js?v=12-23-1650';
-import space from './space.js?v=12-23-1650';
-import cover from './cover.js?v=12-23-1650';
-import presets from './presets.js?v=12-23-1650';
-import nod from './nod.js?v=12-23-1650';
-import alert from './alert.js?v=12-23-1650';
-import twist from './twist.js?v=12-23-1650';
-import glance from './glance.js?v=12-23-1650';
-import dof from './dof.js?v=12-23-1650';
-import perm from './perm.js?v=12-23-1650';
-import check from './check.js?v=12-23-1650';
-import calib from './calib.js?v=12-23-1650';
-import logs from './logs.js?v=12-23-1650';
+import apps from './apps.js?v=12-23-1714';
+import space from './space.js?v=12-23-1714';
+import cover from './cover.js?v=12-23-1714';
+import presets from './presets.js?v=12-23-1714';
+import nod from './nod.js?v=12-23-1714';
+import alert from './alert.js?v=12-23-1714';
+import twist from './twist.js?v=12-23-1714';
+import pointer from './pointer.js?v=12-23-1714';
+import glance from './glance.js?v=12-23-1714';
+import dof from './dof.js?v=12-23-1714';
+import perm from './perm.js?v=12-23-1714';
+import check from './check.js?v=12-23-1714';
+import calib from './calib.js?v=12-23-1714';
+import logs from './logs.js?v=12-23-1714';
 
 export const GROUPS = [
   { id: 'g-demo', title: '데모', pages: [space, cover, presets] },
-  { id: 'g-control', title: '조작', pages: [nod, alert, twist, glance] },
+  { id: 'g-control', title: '조작', pages: [nod, alert, twist, pointer, glance] },
   { id: 'g-check', title: '점검', pages: [calib, dof, perm, check, logs] },
 ];
 

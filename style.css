@@ -56,9 +56,11 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
 .space-tools { position: absolute; z-index: 2; left: 24px; right: 24px; bottom: 16px; display: flex; gap: 18px; }
 .space-tools button { flex: 1; min-height: 64px; padding: 0; font-size: 24px; }
 
+/* 화면 전체를 덮는 투명 버튼(집기가 어디로 들어와도 받음) */
+.pinch-all { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; background: none; }
+.pinch-all:focus { outline: none; background: none; }
+
 /* 광고 가리기. 검은색은 투명이라 덮개는 전체를 밝은 색으로 채움 */
-#cover-main { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; background: none; }
-#cover-main:focus { outline: none; background: none; }
 .cover-intro { position: absolute; inset: 0; padding: 60px 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; }
 .cover-start { padding: 16px 36px; border: 3px solid #5ec8ff; border-radius: 24px; color: #fff; font-weight: 700; }
 #cover-box {
@@ -96,6 +98,16 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
 .twist-page.held .dial-fill { background: #ffb347; }
 .twist-page.held .huge { color: #ffb347; }
 .twist-page .dial-goal { background: #5ec8ff; }
+
+/* 손목 포인터 */
+.pointer-top { position: absolute; left: 0; right: 0; top: 20px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.pointer-tile {
+  position: absolute; left: 215px; top: 230px; width: 170px; height: 140px;
+  border: 2px solid #4b6a78; border-radius: 24px; background: #101a20;
+}
+.pointer-tile.is-goal { border-color: #ffb347; background: #ffb347; }
+.pointer-tile.is-pick { outline: 6px solid #5ec8ff; outline-offset: 2px; }
+#pointer-tip { position: absolute; left: 12px; right: 12px; bottom: 20px; min-height: 68px; font-size: 24px; }
 
 /* 곁눈 신호 */
 #signal { width: 220px; height: 220px; flex: none; display: grid; place-items: center; font-size: 90px; font-weight: 700; }

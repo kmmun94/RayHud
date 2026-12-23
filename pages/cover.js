@@ -1,10 +1,10 @@
 // 광고 가리기: 포스터의 두 모서리를 겨눠 집으면 그 방향에 밝은 그림을 고정(3DoF, 카메라 미사용)
 // 빛을 더하는 화면이라 어둡게 지울 수 없음. 그래서 덮개에는 검은 부분을 두지 않음
 
-import { head, startHead, HEAD_TEXT } from '../head.js?v=12-23-1650';
-import { log } from '../log.js?v=12-23-1650';
-import { el } from './dom.js?v=12-23-1650';
-import { RAD, FOCAL, DIRS, wrap, clamp, project, createView } from './world.js?v=12-23-1650';
+import { head, startHead, HEAD_TEXT } from '../head.js?v=12-23-1714';
+import { log } from '../log.js?v=12-23-1714';
+import { el } from './dom.js?v=12-23-1714';
+import { RAD, FOCAL, DIRS, wrap, clamp, project, createView } from './world.js?v=12-23-1714';
 
 const MARGIN = 1.04;    // 맞춘 크기보다 조금 크게 덮는 배율
 const MIN_DEG = 2;      // 두 모서리가 이보다 가까우면 다시 요청
@@ -64,7 +64,7 @@ export default {
       el('p', { className: 'cover-start', text: '집어서 시작' }));
     const tipEl = el('p', { id: 'cover-tip', role: 'status' });
     // 화면 전체를 덮는 투명 버튼. 집기가 어디로 들어와도 같은 동작
-    const mainBtn = el('button', { id: 'cover-main', type: 'button', 'aria-label': '집기', on: { click: pinch } });
+    const mainBtn = el('button', { id: 'cover-main', className: 'pinch-all', type: 'button', 'aria-label': '집기', on: { click: pinch } });
     const moveBtn = el('button', { type: 'button', text: '위치 옮기기', on: { click: startMove } });
     const againBtn = el('button', { type: 'button', text: '다시 맞추기', on: { click: () => aim() } });
     const tools = [moveBtn, againBtn];
