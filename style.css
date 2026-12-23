@@ -29,6 +29,12 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
 .hub { left: 50%; top: 50%; width: 156px; height: 156px; border-radius: 50%; font-size: 24px; }
 .ring-name { position: absolute; left: 14px; top: 14px; font-size: 28px; font-weight: 700; color: #5ec8ff; }
 .ring-state { position: absolute; left: 0; right: 0; bottom: 8px; font-size: 20px; color: #aaa; }
+/* 고개 방향 표시 점. 밴드로 고른 동안은 흐리게 */
+.ring-dot {
+  position: absolute; left: 50%; top: 50%; z-index: 1; width: 28px; height: 28px; margin: -14px 0 0 -14px;
+  border: 3px solid #fff; border-radius: 50%; background: #5ec8ff; pointer-events: none;
+}
+.ring-dot.rest { opacity: 0.35; }
 
 /* 공간 카드 */
 .card {
