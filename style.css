@@ -26,7 +26,8 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
   position: absolute; width: 174px; height: 104px; padding: 0 10px;
   font-size: 30px; transform: translate(-50%, -50%);
 }
-.hub { left: 50%; top: 50%; width: 156px; height: 156px; border-radius: 50%; font-size: 24px; }
+.ring-head { position: absolute; right: 12px; top: 12px; min-height: 60px; padding: 0 16px; font-size: 22px; }
+.ring-ver { position: absolute; right: 12px; bottom: 8px; font-size: 14px; color: #666; }
 .ring-name { position: absolute; left: 14px; top: 14px; font-size: 28px; font-weight: 700; color: #5ec8ff; }
 .ring-state { position: absolute; left: 0; right: 0; bottom: 8px; font-size: 20px; color: #aaa; }
 /* 고개 방향 표시 점. 밴드로 고른 동안은 흐리게 */
