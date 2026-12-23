@@ -2,9 +2,8 @@
 
 import { head, startHead, recenter } from '../head.js?v=12-23h';
 import { el } from './dom.js?v=12-23h';
+import { DIRS, wrap, clamp, project, unproject, createView } from './world.js?v=12-23h';
 
-const RAD = Math.PI / 180;
-const FOCAL = 300 / Math.tan(7 * RAD); // 600px 화면이 약 14도. 1도에 약 43px
 const EDGE = 230;       // 들고 있는 카드가 화면 가운데에서 벗어나는 한계(px)
 const DRAG_GAIN = 1;    // 밴드로 끈 거리의 배율
 const MOVE_PX = 12;     // 이보다 많이 끌면 끌기로 판정
@@ -15,28 +14,6 @@ const STEP_PX = 24;     // 들고 있을 때 방향키 한 번의 이동
 const STEP_DEG = 2;     // 센서가 없을 때 방향키 한 번의 시점 이동
 const LOOK_PX = 200;    // 가운데에서 이 안에 있는 카드를 보고 있는 것으로 판정
 const STORE_KEY = 'rayhud.space';
-
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const wrap = (deg) => ((((deg + 180) % 360) + 360) % 360) - 180;
-const DIRS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
-
-// 방향(도)을 화면 위치(px, 가운데 기준)로. 뒤쪽이면 null
-function project(dir, eye) {
-  const [dy, p, e] = [wrap(dir.yaw - eye.yaw) * RAD, dir.pitch * RAD, eye.pitch * RAD];
-  const [a, b, c] = [Math.cos(p) * Math.sin(dy), Math.cos(p) * Math.cos(dy), Math.sin(p)];
-  const front = b * Math.cos(e) + c * Math.sin(e);
-  if (front < 0.1) return null;
-  return { x: (FOCAL * a) / front, y: (-FOCAL * (c * Math.cos(e) - b * Math.sin(e))) / front };
-}
-
-// 화면 위치를 방향으로. project의 반대
-function unproject(at, eye) {
-  const e = eye.pitch * RAD;
-  const [a, up] = [at.x / FOCAL, -at.y / FOCAL];
-  const b = Math.cos(e) - up * Math.sin(e);
-  const c = Math.sin(e) + up * Math.cos(e);
-  return { yaw: wrap(eye.yaw + Math.atan2(a, b) / RAD), pitch: Math.atan2(c, Math.hypot(a, b)) / RAD };
-}
 
 function loadPlaces() {
   try {
@@ -63,7 +40,7 @@ export default {
       return c;
     };
     const cards = [
-      card('guide', 0, 0, '공간 카드', el('span', { text: '집은 채 끌거나 고개를 돌려 옮기기' })),
+      card('guide', 0, 0, '공간 카드', el('span', { text: '집어 들고 고개로 옮긴 뒤 다시 집기' })),
       card('date', -12, 0, '날짜', dateEl, weekdayEl),
       card('clock', 12, 0, '시계', clockEl),
       card('upper', 0, 11, '위쪽 카드', el('span', { text: '자주 안 보는 정보 자리' })),
@@ -79,7 +56,7 @@ export default {
 
     const tipEl = el('p', { id: 'space-tip', role: 'status' });
     let look = { yaw: 0, pitch: 0 }; // 센서가 없을 때 방향키로 옮긴 시점
-    let anchor = null;  // 카드 배치의 기준 방향. 다른 화면에서 정면을 다시 맞춰도 유지
+    const view = createView(); // 카드 배치의 기준 방향
     let eye = { yaw: 0, pitch: 0 };
     let held = null;    // { card, x, y, from, drag }
     let press = null;   // { id, card, x, y, at, eye, moved, fresh }
@@ -89,7 +66,7 @@ export default {
 
     const centerBtn = el('button', {
       id: 'space-center', type: 'button', text: '정면 맞추기',
-      on: { click: () => { look = { yaw: 0, pitch: 0 }; anchor = null; startHead(); } },
+      on: { click: () => { look = { yaw: 0, pitch: 0 }; view.reset(); startHead(); } },
     });
     const resetBtn = el('button', {
       id: 'space-reset', type: 'button', text: '처음 배치',
@@ -113,12 +90,8 @@ export default {
     }
 
     function updateEye() {
-      if (head.state !== 'on') return void (eye = { ...look });
-      // 축·부호·센서가 바뀌면 절대 방향 기준도 바뀌므로 기준을 다시 잡음
-      if (anchor && anchor.frame !== head.frameId) anchor = null;
-      anchor ??= { yaw: head.zeroYaw, pitch: head.zeroPitch, frame: head.frameId };
-      // 공간 고정은 필터 지연이 있으면 카드가 고개를 따라왔다 돌아가므로 필터 없는 값 사용
-      eye = { yaw: wrap(head.fastYaw + head.zeroYaw - anchor.yaw), pitch: head.fastPitch + head.zeroPitch - anchor.pitch };
+      view.update(look);
+      eye = view.eye;
     }
 
     function grab(c, drag) {
@@ -171,7 +144,7 @@ export default {
       const tool = tools.indexOf(document.activeElement);
       if (tool >= 0) {
         if (key === 'ArrowUp') (nearest(Infinity)?.node ?? root).focus({ preventScroll: true });
-        else if (key !== 'ArrowDown') tools[key === 'ArrowLeft' ? 0 : 1].focus();
+        else if (key !== 'ArrowDown') tools[clamp(tool + (key === 'ArrowLeft' ? -1 : 1), 0, tools.length - 1)].focus();
         return;
       }
       const [dx, dy] = DIRS[key];
@@ -237,7 +210,7 @@ export default {
       enter() {
         note = '';
         viewed = null;
-        if (head.state === 'on' && !anchor) recenter();
+        if (head.state === 'on' && !view.anchored()) recenter();
         updateEye();
         (nearest(LOOK_PX)?.node ?? root).focus({ preventScroll: true });
       },

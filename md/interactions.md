@@ -4,9 +4,9 @@
 
 | 화면 | 조작 | 근거 |
 |---|---|---|
-| 링 메뉴 | 밴드로 밀어 고르고 집어서 열기. 가운데 버튼으로 고개로 고르기를 켜면 고개를 돌린 쪽 선택 | 차례로 넘기는 목록보다 바로 고르는 목록이 나음 ([Switching Between Worlds, ISMAR 2026](https://www.ieeeismar.net/2026/papers/)) |
+| 링 메뉴 | 밴드로 밀어 고르고 집어서 열기. 오른쪽 위 버튼으로 고개로 고르기를 켜면 고개를 돌린 쪽 선택 | 차례로 넘기는 목록보다 바로 고르는 목록이 나음 ([Switching Between Worlds, ISMAR 2026](https://www.ieeeismar.net/2026/papers/)) |
 | 웹앱 모음 | 분류·페이지에서 웹앱을 골라 집으면 원본 HTTPS 주소로 바로 이동 | 개별 Meta AI 앱 등록 없이 같은 창 탐색으로 실행, 중지 집기로 복귀(안경 실기 미확인) |
-| 공간 카드 | 고개를 돌려 주변에 고정된 카드 보기, 카드를 끌거나 고개로 옮겨 다시 고정 | 연구가 아닌 3DoF 화면 고정 방식. 끌기는 [메타 입력 문서](https://wearables.developer.meta.com/docs/develop/webapps/build/input-and-navigation/)의 방식. 끌기는 안경 실기 미확인 |
+| 공간 카드 | 고개를 돌려 주변에 고정된 카드 보기, 카드를 집어 들고 고개로 옮겨 다시 고정 | 연구가 아닌 3DoF 화면 고정 방식 |
 | 고개 다이얼 | 집어서 잡고 끄덕여 값 조절 | 고개 각도의 변화량을 입력으로 사용 ([MagicPitch, ISMAR 2026](https://doi.org/10.1109/ISMAR70079.2026.00016)), 느린 움직임의 배율 축소 ([PRISM, TOCHI 2007](https://doi.org/10.1145/1229855.1229857)) |
 | 곁눈 신호 | 신호를 알아채면 집기. 색·모양·글자별 반응 시간 | 한쪽 눈 주변시에서 색 단서가 가장 빠름 ([PeriphAR, CHI 2026](https://doi.org/10.1145/3772318.3791637)) |
 | 3DoF 시험 | 머리(좌우·상하)와 손목(비틀기·좌우·상하) 동시 확인, 0점 맞추기, 손목 끄기, 머리 이벤트 수(회/초·누적) 표시 | 안경 IMU와 Neural Band 상대 자세 동시 점검용 |
@@ -34,10 +34,10 @@
 ## 공간 카드 배치
 
 - 들고 있는 카드는 화면에 붙어 고개를 따라오고, 놓은 순간의 방향에 고정 (`pages/space.js`)
-- 끌기를 쓸 수 없는 환경에서는 짧게 집어 들고, 다시 집어 고정
+- 집어 들고, 고개로 옮긴 뒤 다시 집어 고정. PC에서는 마우스 끌기도 가능
 - 방향만 고정하는 3DoF. 걸어서 움직이면 카드도 함께 이동하고, 고개를 옆으로 기울이는 각도는 보정하지 않음
 - 배치는 안경에만 저장. 앱을 다시 열면 처음 바라본 정면을 기준으로 복원
-- 끌기는 페이지를 열 때 `body`의 `touch-action: none`을 한 번 읽어 켜지는 기능이라 모든 화면에 적용. 집기가 `Enter` 대신 포인터로 들어올 수 있어 곁눈 신호는 둘 다 처리
+- 안경의 연속 끌기([메타 입력 문서](https://wearables.developer.meta.com/docs/develop/webapps/build/input-and-navigation/))는 쓰지 않음. `body`의 `touch-action: none`으로 켜면 모든 화면에 적용되어 집기와 뒤로 입력이 막힘
 
 ## 고개 방향
 
@@ -99,7 +99,7 @@
 | 값 | 위치 |
 |---|---|
 | 링 가운데 영역 6도, 경계 여유 2도, 밴드 뒤 고개 복귀 8도, 점 배율 1도당 20픽셀 | `pages/ring.js`의 `RING_DEAD`, `RING_KEEP`, `RESUME`, `PX_PER_DEG` |
-| 화면 폭 14도(1도당 약 43픽셀, [UploadVR 측정값](https://uploadvr.com/meta-ray-ban-display-review)) | `pages/space.js`의 `FOCAL` |
+| 화면 폭 14도(1도당 약 43픽셀, [UploadVR 측정값](https://uploadvr.com/meta-ray-ban-display-review)) | `pages/world.js`의 `FOCAL` |
 | 들기 판정 0.25초, 끌기 판정 12픽셀, 끌기 배율 1 | `pages/space.js`의 `HOLD_MS`, `MOVE_PX`, `DRAG_GAIN` |
 | 고개 다이얼 무시 속도 1.5도/초, 전체 배율 속도 15도/초 | `pages/nod.js`의 `NOD_PRISM` |
 | 손목 다이얼 무시 속도 2.5도/초, 전체 배율 속도 45도/초, 확정 되감기 0.15초 | `pages/twist.js`의 `TWIST_PRISM`, `COMMIT_BACK_MS` |
