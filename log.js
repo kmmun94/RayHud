@@ -1,7 +1,7 @@
 // 안경 안에 남기는 기록(권한 결과, 센서 상태, 고개 답장 판정, 다이얼 잡기·놓기, 웹앱 링크 누름).
 // 외부로 보내지 않고 이 안경의 localStorage에만 저장. 기록 화면(#logs)에서 확인
 
-import { wake } from './loop.js?v=12-23-1832';
+import { wake } from './loop.js?v=12-24-0836';
 
 const KEY = 'rayhud.log.v1';
 const MAX = 200;

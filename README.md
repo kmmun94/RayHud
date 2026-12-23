@@ -59,6 +59,7 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | `pages/world.js` | 주변 방향에 고정하는 화면의 공용 계산(방향과 화면 위치 변환, 기준 방향 유지) |
 | `pages/space.js` | 공간 카드(옮겨서 주변에 고정) |
 | `pages/cover.js` | 광고 가리기(모서리 두 곳을 겨눠 포스터 자리에 밝은 그림 고정) |
+| `pages/height.js` | 높이 재기(바닥과 꼭대기를 겨눠 거리·높이 어림) |
 | `pages/presets.js` | 월드 프리셋(데스크·외출·발표 3종 3DoF 공간, 손목 비틀기 전환·8종 슬롯 위젯 교체) |
 | `pages/rhythm.js` | 손목 리듬(손목 비틀기와 집기로 하는 리듬게임) |
 | `pages/headpick.js` | 고개 고르기(고개를 돌린 쪽 칸 고르기) |

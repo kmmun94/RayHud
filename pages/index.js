@@ -10,6 +10,7 @@ export const GROUPS = [
       { id: 'cover', title: '광고 가리기' },
       { id: 'presets', title: '월드 프리셋' },
       { id: 'rhythm', title: '손목 리듬' },
+      { id: 'height', title: '높이 재기' },
     ],
   },
   {

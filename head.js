@@ -1,7 +1,7 @@
 // 고개 방향(좌우·상하 각도). 정면 맞추기를 한 자세가 0도, 오른쪽과 위가 +
 
-import { log } from './log.js?v=12-23-1832';
-import { wake } from './loop.js?v=12-23-1832';
+import { log } from './log.js?v=12-24-0836';
+import { wake } from './loop.js?v=12-24-0836';
 
 const RAD = Math.PI / 180;
 const FLIP_KEY = 'rayhud.flipPitch';
@@ -96,6 +96,9 @@ function angles() {
   const f = forwardAxis === 'z' ? raw.z.map((v) => -v) : raw[forwardAxis];
   return { yaw: Math.atan2(f[0], f[1]) / RAD, pitch: Math.asin(Math.max(-1, Math.min(1, f[2]))) / RAD };
 }
+
+// 상하 각도의 기준이 되는 설정. 달라지면 전에 맞춘 수평은 쓸 수 없음
+export const headSetup = () => `${head.source}|${head.axis}|${flip ? -1 : 1}`;
 
 export function recenter() {
   head.yaw = 0;

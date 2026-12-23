@@ -79,10 +79,10 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
 #cover-box.art-clock > span { display: block; color: #1450a0; font-weight: 700; line-height: 1.1; white-space: nowrap; }
 .cover-time { font-size: 72px; }
 .cover-date { font-size: 28px; }
-#cover-cross { position: absolute; left: 50%; top: 50%; width: 80px; height: 80px; margin: -40px 0 0 -40px; }
-#cover-cross::before, #cover-cross::after { content: ''; position: absolute; background: #5ec8ff; }
-#cover-cross::before { left: 39px; top: 0; width: 2px; height: 80px; }
-#cover-cross::after { left: 0; top: 39px; width: 80px; height: 2px; }
+#cover-cross, .aim-cross { position: absolute; left: 50%; top: 50%; width: 80px; height: 80px; margin: -40px 0 0 -40px; }
+#cover-cross::before, #cover-cross::after, .aim-cross::before, .aim-cross::after { content: ''; position: absolute; background: #5ec8ff; }
+#cover-cross::before, .aim-cross::before { left: 39px; top: 0; width: 2px; height: 80px; }
+#cover-cross::after, .aim-cross::after { left: 0; top: 39px; width: 80px; height: 2px; }
 #cover-tip { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 8px; border-radius: 14px; background: #000; font-size: 24px; pointer-events: none; }
 #cover-tools { position: absolute; left: 24px; right: 24px; bottom: 16px; display: flex; gap: 18px; }
 #cover-tools button { flex: 1; min-height: 72px; padding: 0; font-size: 26px; }
@@ -108,6 +108,15 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
 .pointer-tile.is-goal { border-color: #ffb347; background: #ffb347; }
 .pointer-tile.is-pick { outline: 6px solid #5ec8ff; outline-offset: 2px; }
 #pointer-tip { position: absolute; left: 12px; right: 12px; bottom: 20px; min-height: 68px; font-size: 24px; }
+
+/* 높이 재기 */
+#height-line { position: absolute; left: 298px; top: 300px; width: 4px; background: #ffb347; will-change: transform; }
+#height-line::before, #height-line::after { content: ''; position: absolute; left: -18px; width: 40px; height: 4px; background: #ffb347; }
+#height-line::before { top: 0; }
+#height-line::after { bottom: 0; }
+#height-big { position: absolute; left: 330px; right: 12px; top: 200px; font-size: 64px; font-weight: 700; line-height: 1.1; color: #fff; text-align: left; font-variant-numeric: tabular-nums; }
+#height-sub { position: absolute; left: 12px; right: 12px; top: 24px; background: #000; font-size: 26px; font-variant-numeric: tabular-nums; }
+#height-tip { position: absolute; left: 12px; right: 12px; bottom: 16px; background: #000; font-size: 24px; }
 
 /* 손목 리듬 */
 #rhythm-score { position: absolute; left: 0; right: 0; top: 16px; font-size: 34px; text-align: center; }
