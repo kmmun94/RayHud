@@ -1,8 +1,8 @@
 * { box-sizing: border-box; }
 /* 안경 화면에서 검은색은 투명 */
 html, body { margin: 0; height: 100%; background: #000; color: #fff; }
-/* touch-action은 안경이 처음 열 때 한 번 읽는 값. 밴드로 끌기를 켬 */
-body { font-family: system-ui, sans-serif; overflow: hidden; word-break: keep-all; touch-action: none; }
+/* touch-action: none을 넣으면 안경이 끌기 모드가 되어 집기가 화면 가운데 포인터 누름으로 바뀌고 다른 입력이 막힘. 그래서 끔 */
+body { font-family: system-ui, sans-serif; overflow: hidden; word-break: keep-all; }
 main:focus { outline: none; }
 #app { width: 100%; height: 100%; }
 main { position: relative; width: 100%; height: 100%; max-width: 600px; max-height: 600px; margin: 0 auto; overflow: hidden; }
