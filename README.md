@@ -19,10 +19,10 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | 기능 | 조건 | 앱에서 사용 |
 |---|---|---|
 | 고개·손목 센서 | 센서 권한 | 사용 중 |
-| 위치 | 위치 권한, 휴대폰 연결 | 없음 |
-| 카메라·마이크 | 권한, 메타 개발자 인증, 개발자 모드. 주소만 추가한 앱은 사용 불가 | 없음 |
+| 위치 | 위치 권한, 휴대폰 GPS 연결 | 권한 시험(`#perm`)에서 실기 확인용 |
+| 카메라·마이크 | 권한, 메타 개발자 인증, 개발자 모드. 주소만 추가한 앱은 `NotFoundError`로 차단될 수 있음 | 권한 시험(`#perm`)에서 실기 확인용 |
 
-근거: 메타 문서의 [센서·위치](https://wearables.developer.meta.com/docs/develop/webapps/build/sensors-and-location/), [카메라·마이크](https://wearables.developer.meta.com/docs/develop/webapps/build/camera-and-mic/). 위치·카메라·마이크는 안경에서 미확인.
+근거: 메타 문서의 [센서·위치](https://wearables.developer.meta.com/docs/develop/webapps/build/sensors-and-location/), [카메라·마이크](https://wearables.developer.meta.com/docs/develop/webapps/build/camera-and-mic/). `권한 시험` 화면에서 버튼을 눌러 직접 요청했을 때만 호출.
 
 ## 조작
 
@@ -50,6 +50,7 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | `pages/nod.js` | 고개 다이얼 |
 | `pages/glance.js` | 곁눈 신호 |
 | `pages/dof.js` | 머리·손목 3DoF 시험 |
+| `pages/perm.js` | 위치·마이크·카메라 권한 시험 |
 | `pages/check.js` | 입력 확인 |
 
 ### 새 페이지 추가
