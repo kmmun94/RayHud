@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<!-- 이 저장소 파일만 허용. 외부 접속과 폼 전송 차단 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="안경 화면과 밴드 조작을 확인하는 숫자 올리기 테스트 앱">
+<meta name="application-name" content="RayHud">
+<meta name="mrbd-web-app-capable" content="yes">
+<title>RayHud</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <h1>RayHud</h1>
+  <div id="count" role="status">0</div>
+  <div class="buttons">
+    <button id="minus" type="button">−1</button>
+    <button id="plus" type="button">+1</button>
+    <button id="reset" type="button">초기화</button>
+  </div>
+  <p id="info"></p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

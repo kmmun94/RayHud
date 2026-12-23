@@ -1,0 +1,14 @@
+*.local.md
+
+# conventions: 비밀값·로컬 설정
+*.local.md
+.env
+.env.*
+!.env.example
+!.env.sample
+.dev.vars
+*.jks
+*.keystore
+*.p12
+*.pfx
+.claude/settings.local.json
