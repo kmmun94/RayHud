@@ -2,7 +2,7 @@
 // 공식 가이드: RelativeOrientationSensor({ sensorId: 'emg-wrist' }),
 // __imuQuatWrapped 감지 및 __imuQuatOrder(기본 wxyz) 변환 후 W3C [x, y, z, w]로 처리
 
-import { log } from './log.js?v=12-23e';
+import { log } from './log.js?v=12-23f';
 
 const RAD = Math.PI / 180;
 const FOREARM_AXIS = [0, 1, 0]; // 밴드 로컬 +Y: 전완이 가리키는 축
@@ -150,6 +150,14 @@ let lastQuat = null;
 let ref = null; // { quat, yaw, pitch, roll }
 let filters = [new OneEuro(), new OneEuro(), new OneEuro()];
 let lastRawYaw = 0;
+const WRIST_YAW_KEY = 'rayhud.wristYawSign';
+let wristYawSign = -1; // 안경 실기(2026-12-23)에서 왼쪽이 +로 나와 기본 반전. 오른쪽이 +
+try { if (localStorage.getItem(WRIST_YAW_KEY) === '1') wristYawSign = 1; } catch { /* 기본값 */ }
+
+export function flipWristYaw() {
+  wristYawSign = -wristYawSign;
+  try { localStorage.setItem(WRIST_YAW_KEY, String(wristYawSign)); } catch { /* 이번 실행에만 적용 */ }
+}
 
 function clearTimers() {
   clearInterval(probeTimer);
@@ -247,8 +255,7 @@ function openSensor() {
 
     wrist.roll = filters[0].next(relRoll, dt);
     wrist.pitch = filters[1].next(relPitch, dt);
-    // 안경 실기(2026-12-23)에서 왼쪽이 +로 나와 부호 반전. 오른쪽이 +
-    wrist.yaw = filters[2].next(-relYaw, dt);
+    wrist.yaw = filters[2].next(relYaw * wristYawSign, dt);
     setState('on');
   });
 

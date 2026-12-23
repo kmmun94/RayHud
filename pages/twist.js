@@ -1,9 +1,9 @@
 // 손목 다이얼: 집어서 잡고 손목을 비틀어 조절, 놓기 직전(0.15초 전) 값으로 확정
 
-import { wrist, startWrist, stopWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-23e';
-import { el } from './dom.js?v=12-23e';
-import { log } from '../log.js?v=12-23e';
-import { clamp, wrapDeg, prismGain, pickGoal, valueBefore } from './dial.js?v=12-23e';
+import { wrist, startWrist, stopWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-23f';
+import { el } from './dom.js?v=12-23f';
+import { log } from '../log.js?v=12-23f';
+import { clamp, wrapDeg, prismGain, pickGoal, valueBefore } from './dial.js?v=12-23f';
 
 const TWIST_PRISM = {
   slow: 2.5, // 도/초. 이보다 느리면 흔들림으로 보고 무시

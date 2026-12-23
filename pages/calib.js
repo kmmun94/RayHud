@@ -1,9 +1,10 @@
-// 고개 맞추기: 정면 → 오른쪽 → 위를 차례로 보고 집으면 축과 부호를 저절로 맞춤
+// 센서 맞추기: 정면 → 오른쪽 → 위를 차례로 보고 집으면 머리 축과 부호를 저절로 맞춤. 아래에 직접 바꾸는 설정
 // 안경의 센서 축 기준이 문서에 없어, 실제로 돌려 본 방향으로 정함
 
-import { head, startHead, recenter, swapAxis, flipYaw, flipPitch, HEAD_TEXT } from '../head.js?v=12-23e';
-import { log } from '../log.js?v=12-23e';
-import { el } from './dom.js?v=12-23e';
+import { head, startHead, recenter, swapAxis, swapSource, flipYaw, flipPitch, HEAD_TEXT } from '../head.js?v=12-23f';
+import { flipWristYaw } from '../wrist.js?v=12-23f';
+import { log } from '../log.js?v=12-23f';
+import { el } from './dom.js?v=12-23f';
 
 const MIN_DEG = 8; // 이보다 덜 돌리면 다시 요청
 
@@ -16,7 +17,7 @@ const STEPS = [
 
 export default {
   id: 'calib',
-  title: '고개 맞추기',
+  title: '센서 맞추기',
   className: 'stack',
   mount(root, ctx) {
     let step = 0;
@@ -27,7 +28,14 @@ export default {
     const valEl = el('p', { className: 'calib-val' });
     const goBtn = el('button', { type: 'button', text: '집기', on: { click: next } });
 
-    root.append(el('h1', { text: '고개 맞추기' }), stepEl, askEl, valEl, goBtn);
+    // 직접 바꾸는 설정. 모두 안경에만 저장
+    const setBtn = (text, fn) => el('button', { type: 'button', text, on: { click: () => { fn(); note = `${text} 적용`; } } });
+    const headRow = el('div', { className: 'buttons calib-set' },
+      setBtn('머리 좌우 반전', flipYaw), setBtn('머리 상하 반전', flipPitch), setBtn('앞뒤 축', swapAxis));
+    const otherRow = el('div', { className: 'buttons calib-set' },
+      setBtn('머리 센서 바꾸기', swapSource), setBtn('손목 좌우 반전', flipWristYaw));
+
+    root.append(el('h1', { text: '센서 맞추기' }), stepEl, askEl, valEl, goBtn, headRow, otherRow);
 
     async function next() {
       if (head.state !== 'on') {

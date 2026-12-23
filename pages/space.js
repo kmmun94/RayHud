@@ -1,7 +1,7 @@
 // 공간 카드: 카드를 집어 끌거나 고개로 옮겨 주변에 고정(3DoF)
 
-import { head, startHead, recenter } from '../head.js?v=12-23e';
-import { el } from './dom.js?v=12-23e';
+import { head, startHead, recenter } from '../head.js?v=12-23f';
+import { el } from './dom.js?v=12-23f';
 
 const RAD = Math.PI / 180;
 const FOCAL = 300 / Math.tan(7 * RAD); // 600px 화면이 약 14도. 1도에 약 43px
@@ -101,7 +101,7 @@ export default {
         },
       },
     });
-    const calibBtn = el('button', { id: 'space-calib', type: 'button', text: '고개 맞추기', on: { click: () => ctx.open('calib') } });
+    const calibBtn = el('button', { id: 'space-calib', type: 'button', text: '센서 맞추기', on: { click: () => ctx.open('calib') } });
     const tools = [centerBtn, resetBtn, calibBtn];
 
     root.append(...cards.map((c) => c.node), ...Object.values(more), tipEl, el('div', { className: 'space-tools' }, ...tools));
