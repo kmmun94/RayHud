@@ -11,6 +11,7 @@ export const GROUPS = [
       { id: 'presets', title: '월드 프리셋' },
       { id: 'rhythm', title: '손목 리듬' },
       { id: 'height', title: '높이 재기' },
+      { id: 'weather', title: '서울 날씨' },
     ],
   },
   {

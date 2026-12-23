@@ -381,3 +381,26 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
   min-height: 52px; padding: 0 6px; border-radius: 16px; font-size: 19px;
 }
 .presets-dock button:disabled { opacity: 0.4; }
+
+/* 서울 날씨 */
+.weather-page { display: flex; flex-direction: column; justify-content: space-between; padding: 24px; }
+#weather-time.is-old { border-color: #a60; color: #ffb347; }
+#weather-now { display: flex; align-items: center; justify-content: center; gap: 28px; }
+#weather-now p { text-align: left; }
+#weather-now #weather-temp { font-size: 120px; font-weight: 700; line-height: 1; color: #fff; font-variant-numeric: tabular-nums; }
+#weather-now #weather-sky { font-size: 38px; font-weight: 700; color: #5ec8ff; }
+#weather-air { display: flex; justify-content: center; gap: 12px; }
+.weather-air { padding: 6px 16px; border: 2px solid #777; border-radius: 999px; font-size: 24px; font-weight: 600; }
+.weather-air[data-level="0"] { border-color: #5ec8ff; color: #5ec8ff; }
+.weather-air[data-level="1"] { border-color: #7fe08a; color: #7fe08a; }
+.weather-air[data-level="2"] { border-color: #ffb347; color: #ffb347; }
+.weather-air[data-level="3"] { border-color: #ff7a6b; color: #ff7a6b; }
+#weather-hours { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.weather-col {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 2px;
+  border: 2px solid #355060; border-radius: 20px; font-size: 22px; text-align: center; white-space: nowrap;
+}
+.weather-col b { font-size: 36px; }
+.weather-hour { color: #aaa; }
+.weather-rain { color: #5ec8ff; }
+#weather-tip { font-size: 18px; color: #888; }

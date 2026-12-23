@@ -2,18 +2,18 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<!-- 이 저장소 파일만 허용. 외부 접속과 폼 전송 차단. connect-src는 version.txt 확인용 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self'; style-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<!-- 이 저장소 파일만 허용. 날씨 화면의 Open-Meteo 두 주소 말고는 외부 접속과 폼 전송 차단. connect-src 'self'는 version.txt 확인용 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; connect-src 'self' https://api.open-meteo.com https://air-quality-api.open-meteo.com; style-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="고개와 밴드로 조작하는 안경용 인터랙션 모음">
 <meta name="application-name" content="RayHud">
 <meta name="mrbd-web-app-capable" content="yes">
 <title>RayHud</title>
-<link rel="stylesheet" href="style.css?v=12-24-0836">
+<link rel="stylesheet" href="style.css?v=12-24-0850">
 </head>
 <body>
 <div id="app"></div>
-<script type="module" src="app.js?v=12-24-0836"></script>
+<script type="module" src="app.js?v=12-24-0850"></script>
 </body>
 </html>
