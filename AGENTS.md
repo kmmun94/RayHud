@@ -8,11 +8,4 @@
 - 커밋 첫 줄은 `<주제> : <설명>`, 설명 끝은 체언형. 에이전트 이름과 `Co-Authored-By` 금지
 - `index.html`의 Content-Security-Policy 유지. 외부 접속이 필요하면 해당 주소만 추가
 - 빌드 도구와 외부 라이브러리 없이 HTML·CSS·JavaScript만 사용
-
-## 커밋 주제
-
-| 주제 | 범위 |
-|---|---|
-| 앱 | `index.html`, `style.css`, `app.js` |
-| 문서 | `README.md`, `AGENTS.md`, `CLAUDE.md` |
-| 저장소 | 배포·git 설정 |
+- 커밋 주제: [md/commit-topics.md](md/commit-topics.md)
