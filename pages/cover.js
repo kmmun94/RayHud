@@ -3,7 +3,8 @@
 
 import { head, startHead, HEAD_TEXT } from '../head.js?v=12-23-1741';
 import { log } from '../log.js?v=12-23-1741';
-import { el } from './dom.js?v=12-23-1741';
+import { IDLE } from '../loop.js?v=12-23-1741';
+import { el, setText } from './dom.js?v=12-23-1741';
 import { RAD, FOCAL, DIRS, wrap, clamp, project, createView } from './world.js?v=12-23-1741';
 
 const MARGIN = 1.04;    // 맞춘 크기보다 조금 크게 덮는 배율
@@ -20,6 +21,8 @@ const ARTS = [
   { id: 'wave', title: '물결' },
   { id: 'clock', title: '시계' },
 ];
+const TIME = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+const DATE = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
 const HELP = '집기: 켜고 끄기 · 좌우: 그림 · 아래: 메뉴';
 
 // 두 모서리 방향에서 가운데 방향과 크기(px). 어느 대각선이든 상관없음
@@ -216,11 +219,12 @@ export default {
           boxEl.style.height = `${(box.h * grow).toFixed(1)}px`;
           boxEl.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px) translate(-50%, -50%)`;
           const time = new Date();
-          clockEl.textContent = time.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
-          dateEl.textContent = time.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
+          setText(clockEl, TIME.format(time));
+          setText(dateEl, DATE.format(time));
         }
-        tipEl.textContent = tip(now);
+        setText(tipEl, tip(now));
         tipEl.hidden = !tipEl.textContent;
+        return Math.min(now < noteUntil ? noteUntil - now : IDLE, at ? 60000 - (Date.now() % 60000) : IDLE);
       },
     };
   },

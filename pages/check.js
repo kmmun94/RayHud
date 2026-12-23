@@ -1,7 +1,8 @@
 // 입력 확인: 숫자 올리기, 고개 각도·원본 값 표시. 축·부호 설정은 고개 맞추기 화면
 
 import { head, startHead, HEAD_TEXT } from '../head.js?v=12-23-1741';
-import { el } from './dom.js?v=12-23-1741';
+import { IDLE } from '../loop.js?v=12-23-1741';
+import { el, setText } from './dom.js?v=12-23-1741';
 
 export default {
   id: 'check',
@@ -33,11 +34,12 @@ export default {
         plusBtn.focus();
       },
       frame() {
-        countEl.textContent = count;
-        infoEl.textContent = `입력 ${ctx.getLastKey()} · ${innerWidth}×${innerHeight}\n`
+        setText(countEl, count);
+        setText(infoEl, `입력 ${ctx.getLastKey()} · ${innerWidth}×${innerHeight}\n`
           + (head.state === 'on'
             ? `좌우 ${head.yaw.toFixed(0)}° · 상하 ${head.pitch.toFixed(0)}°\n${head.source} · ${head.axis}\n원본 ${head.rawText}`
-            : head.state === 'off' ? '버튼을 누르면 고개 센서 켜기' : HEAD_TEXT[head.state]);
+            : head.state === 'off' ? '버튼을 누르면 고개 센서 켜기' : HEAD_TEXT[head.state]));
+        return IDLE;
       },
     };
   },

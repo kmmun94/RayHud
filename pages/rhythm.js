@@ -3,7 +3,8 @@
 
 import { wrist, startWrist, stopWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-23-1741';
 import { log } from '../log.js?v=12-23-1741';
-import { el } from './dom.js?v=12-23-1741';
+import { IDLE } from '../loop.js?v=12-23-1741';
+import { el, setText } from './dom.js?v=12-23-1741';
 import { clamp } from './dial.js?v=12-23-1741';
 
 // 한 글자가 한 박. l·c·r은 왼쪽·가운데·오른쪽 줄, 대문자는 집는 음표, 점은 쉼
@@ -268,28 +269,28 @@ export default {
     function texts() {
       field.classList.toggle('is-idle', mode !== 'play');
       if (mode === 'play') {
-        headEl.textContent = combo > 1 ? `연속 ${combo}` : '';
-        stateEl.textContent = '';
-        msgEl.textContent = note;
-        tipEl.textContent = '';
+        setText(headEl, combo > 1 ? `연속 ${combo}` : '');
+        setText(stateEl, '');
+        setText(msgEl, note);
+        setText(tipEl, '');
         return;
       }
       const speed = SPEEDS[set.speed].name;
-      headEl.textContent = '손목 리듬';
-      stateEl.textContent = WRIST_TEXT[wrist.state];
+      setText(headEl, '손목 리듬');
+      setText(stateEl, WRIST_TEXT[wrist.state]);
       if (wrist.state === 'wait') {
-        msgEl.textContent = '밴드를 찾는 중';
-        tipEl.textContent = '';
+        setText(msgEl, '밴드를 찾는 중');
+        setText(tipEl, '');
       } else if (mode === 'turn') {
-        msgEl.textContent = `손목을 오른쪽으로\n편한 만큼 비튼 채 집기${note ? `\n${note}` : ''}`;
-        tipEl.textContent = '';
+        setText(msgEl, `손목을 오른쪽으로\n편한 만큼 비튼 채 집기${note ? `\n${note}` : ''}`);
+        setText(tipEl, '');
       } else if (live() && !set.turn) {
-        msgEl.textContent = '먼저 손목 맞추기\n손목을 편하게 두고 집기';
-        tipEl.textContent = '';
+        setText(msgEl, '먼저 손목 맞추기\n손목을 편하게 두고 집기');
+        setText(tipEl, '');
       } else {
         const how = live() ? '파란 음표: 그 줄로 손목 비틀기' : '파란 음표: 좌우로 밀어 줄 맞추기';
-        msgEl.textContent = mode === 'done' ? `${result}\n집으면 다시` : `${note ? `${note}. ` : ''}편하게 두고 집어서 시작\n${how}\n주황 음표: 줄 맞추고 박자에 집기`;
-        tipEl.textContent = `◀ 빠르기 ${speed} ▶${live() ? ' · 아래로 밀면 손목 다시 맞추기' : ''}`;
+        setText(msgEl, mode === 'done' ? `${result}\n집으면 다시` : `${note ? `${note}. ` : ''}편하게 두고 집어서 시작\n${how}\n주황 음표: 줄 맞추고 박자에 집기`);
+        setText(tipEl, `◀ 빠르기 ${speed} ▶${live() ? ' · 아래로 밀면 손목 다시 맞추기' : ''}`);
       }
     }
 
@@ -334,6 +335,7 @@ export default {
         if (mode === 'play') step(now);
         draw(now);
         texts();
+        return mode === 'play' ? 0 : IDLE;
       },
     };
   },

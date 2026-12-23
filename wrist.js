@@ -3,6 +3,7 @@
 // __imuQuatWrapped 감지 및 __imuQuatOrder(기본 wxyz) 변환 후 W3C [x, y, z, w]로 처리
 
 import { log } from './log.js?v=12-23-1741';
+import { wake } from './loop.js?v=12-23-1741';
 
 const RAD = Math.PI / 180;
 const FOREARM_AXIS = [0, 1, 0]; // 밴드 로컬 +Y: 전완이 가리키는 축
@@ -138,6 +139,7 @@ function pointingAngles(q) {
 function setState(next, why = '') {
   if (wrist.state !== next) log('손목', `${WRIST_TEXT[next] || next}${why ? ` · ${why}` : ''}`);
   wrist.state = next;
+  wake();
 }
 
 let sensor = null;

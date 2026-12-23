@@ -1,7 +1,8 @@
 // 손목 다이얼: 집어서 잡고 손목을 비틀어 조절, 놓기 직전(0.15초 전) 값으로 확정
 
 import { wrist, startWrist, stopWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-23-1741';
-import { el } from './dom.js?v=12-23-1741';
+import { IDLE } from '../loop.js?v=12-23-1741';
+import { el, setText } from './dom.js?v=12-23-1741';
 import { log } from '../log.js?v=12-23-1741';
 import { clamp, wrapDeg, prismGain, pickGoal, valueBefore } from './dial.js?v=12-23-1741';
 
@@ -118,15 +119,16 @@ export default {
         dial.roll = wrist.roll;
         dial.at = now;
 
-        valueEl.textContent = Math.round(dial.value);
+        setText(valueEl, Math.round(dial.value));
         fillEl.style.transform = `scaleX(${dial.value / 100})`;
         goalBar.style.left = `${dial.goal}%`;
-        goalText.textContent = `목표 ${dial.goal}`;
-        stateEl.textContent = wrist.state === 'on'
+        setText(goalText, `목표 ${dial.goal}`);
+        setText(stateEl, wrist.state === 'on'
           ? `${WRIST_TEXT.on} · ${Math.round(wrist.roll)}°`
-          : WRIST_TEXT[wrist.state];
-        grabBtn.textContent = dial.held ? '놓기' : '잡기';
+          : WRIST_TEXT[wrist.state]);
+        setText(grabBtn, dial.held ? '놓기' : '잡기');
         root.classList.toggle('held', dial.held);
+        return dial.held ? 0 : IDLE;
       },
     };
   },

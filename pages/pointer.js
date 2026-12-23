@@ -2,7 +2,8 @@
 
 import { wrist, startWrist, stopWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-23-1741';
 import { log } from '../log.js?v=12-23-1741';
-import { el } from './dom.js?v=12-23-1741';
+import { IDLE } from '../loop.js?v=12-23-1741';
+import { el, setText } from './dom.js?v=12-23-1741';
 import { clamp, wrapDeg, valueBefore } from './dial.js?v=12-23-1741';
 
 const GAIN = 13;        // 손목 1도당 커서 이동(px). 약 20도면 화면 끝
@@ -168,9 +169,10 @@ export default {
           node.classList.toggle('is-goal', i === goal);
           node.classList.toggle('is-pick', i === pick);
         });
-        countEl.textContent = mode === 'ready' ? '손목 포인터' : `${hits} / ${ROUND}`;
-        stateEl.textContent = live() ? `좌우 ${Math.round(wrist.yaw)}° · 상하 ${Math.round(wrist.pitch)}°` : WRIST_TEXT[wrist.state];
-        tipEl.textContent = tip();
+        setText(countEl, mode === 'ready' ? '손목 포인터' : `${hits} / ${ROUND}`);
+        setText(stateEl, live() ? `좌우 ${Math.round(wrist.yaw)}° · 상하 ${Math.round(wrist.pitch)}°` : WRIST_TEXT[wrist.state]);
+        setText(tipEl, tip());
+        return IDLE;
       },
     };
   },

@@ -1,6 +1,7 @@
 // 위치·마이크·카메라 실기 권한 시험 (버튼을 눌렀을 때만 요청)
 
-import { el } from './dom.js?v=12-23-1741';
+import { el, setText } from './dom.js?v=12-23-1741';
+import { IDLE, wake } from '../loop.js?v=12-23-1741';
 import { log } from '../log.js?v=12-23-1741';
 
 const GEO_TIMEOUT_MS = 10000;
@@ -117,6 +118,7 @@ export default {
       if (micStream) active.push('마이크');
       if (camStream) active.push('카메라');
       badgeEl.textContent = active.length ? `${active.join(' · ')} 켜짐` : '대기';
+      wake();
     }
 
     function stopMic() {
@@ -319,7 +321,7 @@ export default {
           const rms = Math.sqrt(sum / samples.length);
           const norm = Math.min(1, rms * 3.5);
           micFillEl.style.transform = `scaleX(${norm.toFixed(3)})`;
-          micPctEl.textContent = `${Math.round(norm * 100)}%`;
+          setText(micPctEl, `${Math.round(norm * 100)}%`);
         }
 
         if (camStream) {
@@ -327,8 +329,9 @@ export default {
           const s = track?.getSettings?.() || {};
           const w = videoEl.videoWidth || s.width || 0;
           const h = videoEl.videoHeight || s.height || 0;
-          camStateEl.textContent = w && h ? `${w}×${h} · ${camLabel}` : camLabel;
+          setText(camStateEl, w && h ? `${w}×${h} · ${camLabel}` : camLabel);
         }
+        return analyser ? 0 : camStream ? 250 : IDLE;
       },
     };
   },

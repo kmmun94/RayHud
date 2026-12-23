@@ -1,7 +1,7 @@
 // 공간 카드: 카드를 집어 끌거나 고개로 옮겨 주변에 고정(3DoF)
 
 import { head, startHead, recenter } from '../head.js?v=12-23-1741';
-import { el } from './dom.js?v=12-23-1741';
+import { el, setText } from './dom.js?v=12-23-1741';
 import { DIRS, wrap, clamp, project, unproject, createView } from './world.js?v=12-23-1741';
 
 const EDGE = 230;       // 들고 있는 카드가 화면 가운데에서 벗어나는 한계(px)
@@ -14,6 +14,10 @@ const STEP_PX = 24;     // 들고 있을 때 방향키 한 번의 이동
 const STEP_DEG = 2;     // 센서가 없을 때 방향키 한 번의 시점 이동
 const LOOK_PX = 200;    // 가운데에서 이 안에 있는 카드를 보고 있는 것으로 판정
 const STORE_KEY = 'rayhud.space';
+// toLocale…String은 부를 때마다 형식을 새로 만들어 느림
+const TIME = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+const DATE = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric' });
+const WEEKDAY = new Intl.DateTimeFormat('ko-KR', { weekday: 'long' });
 
 function loadPlaces() {
   try {
@@ -228,9 +232,9 @@ export default {
       },
       frame(now) {
         const time = new Date();
-        clockEl.textContent = time.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
-        dateEl.textContent = time.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' });
-        weekdayEl.textContent = time.toLocaleDateString('ko-KR', { weekday: 'long' });
+        setText(clockEl, TIME.format(time));
+        setText(dateEl, DATE.format(time));
+        setText(weekdayEl, WEEKDAY.format(time));
 
         updateEye();
         if (press && !held?.drag && now - press.at > HOLD_MS) startDrag();
@@ -256,9 +260,10 @@ export default {
           else if (y > 300) out.down = true;
         }
         for (const side in out) more[side].hidden = !out[side];
-        tipEl.textContent = held
+        setText(tipEl, held
           ? (held.drag ? '손을 떼면 고정' : '고개로 옮기고, 다시 집으면 고정')
-          : note || (head.state === 'on' ? '카드를 보고 집기' : '정면 맞추기를 누르면 고개로 둘러보기');
+          : note || (head.state === 'on' ? '카드를 보고 집기' : '정면 맞추기를 누르면 고개로 둘러보기'));
+        return press && !held?.drag ? 0 : 60000 - (Date.now() % 60000); // 오래 집는지 보는 중이거나 다음 분까지
       },
     };
   },

@@ -1,6 +1,7 @@
-// 화면 라우터 및 공용 프레임 루프. 주소의 # 뒤가 화면 이름, 뒤로 가기는 브라우저 기록 사용
+// 화면 라우터. 주소의 # 뒤가 화면 이름, 뒤로 가기는 브라우저 기록 사용
 
 import { createRing } from './pages/ring.js?v=12-23-1741';
+import { setDraw } from './loop.js?v=12-23-1741';
 import { useHead } from './head.js?v=12-23-1741';
 import { HOME, GROUPS, PAGES } from './pages/index.js?v=12-23-1741';
 
@@ -46,6 +47,7 @@ function show() {
   for (const id in views) views[id].root.hidden = id !== name;
   useHead(Boolean(views[name].head)); // enter보다 먼저 켜야 화면이 센서를 다시 요청하지 않음
   views[name].ctrl?.enter?.();
+  setDraw(views[name].ctrl?.frame);
 }
 
 addEventListener('hashchange', show);
@@ -115,10 +117,4 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) chec
 setInterval(() => { if (isMenu()) checkUpdate(); }, 60000); // 조작 중인 화면은 건드리지 않음
 addEventListener('hashchange', () => { if (isMenu()) checkUpdate(); }); // 메뉴로 돌아올 때도 확인
 
-function loop(now) {
-  views[current]?.ctrl?.frame?.(now);
-  requestAnimationFrame(loop);
-}
-
 show();
-requestAnimationFrame(loop);

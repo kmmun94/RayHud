@@ -1,6 +1,7 @@
 // 고개 방향(좌우·상하 각도). 정면 맞추기를 한 자세가 0도, 오른쪽과 위가 +
 
 import { log } from './log.js?v=12-23-1741';
+import { wake } from './loop.js?v=12-23-1741';
 
 const RAD = Math.PI / 180;
 const FLIP_KEY = 'rayhud.flipPitch';
@@ -136,6 +137,11 @@ function onQuaternion() {
   onPose({ x: rotate(q, [1, 0, 0]), y: rotate(q, [0, 1, 0]), z: rotate(q, [0, 0, 1]) });
 }
 
+function setState(state) {
+  head.state = state;
+  wake();
+}
+
 function onPose(cols) {
   raw = cols;
   if (!zero) recenter();
@@ -154,7 +160,7 @@ function onPose(cols) {
   head.fastPitch = (at.pitch - zero.pitch) * (flip ? -1 : 1);
   head.yaw = filters[0].next(head.fastYaw, dt);
   head.pitch = filters[1].next(head.fastPitch, dt);
-  head.state = 'on';
+  setState('on');
 }
 
 // 끄덕임이 좌우로 잡히면 정면 축이 옆 축인 것. 남은 수평 축으로 바꿈
@@ -232,7 +238,7 @@ function open() {
   if (!(canSensor && startSensor())) startEvent();
   if (head.state !== 'wait') return;
   waitTimer = setTimeout(() => {
-    if (head.state === 'wait') head.state = 'none';
+    if (head.state === 'wait') setState('none');
     log('머리', `${head.source} · 3초 뒤 ${HEAD_TEXT[head.state]} · 이벤트 ${head.events}`);
   }, 3000);
 }
@@ -245,7 +251,7 @@ function close() {
 
 // 상대 방향 센서는 껐다 켜면 0도가 달라질 수 있음. 기준을 버려 고정한 방향도 다시 잡게 함
 function forget() {
-  head.state = 'off';
+  setState('off');
   raw = null;
   zero = null;
   head.yaw = head.pitch = head.fastYaw = head.fastPitch = 0;
@@ -258,7 +264,7 @@ export function useHead(on) {
   if (on) {
     clearTimeout(graceTimer);
     graceTimer = 0;
-    if (allowed && head.state === 'off') head.state = 'wait';
+    if (allowed && head.state === 'off') setState('wait');
     open();
   } else if (allowed && !graceTimer && head.state !== 'off') {
     graceTimer = setTimeout(() => {
@@ -272,20 +278,20 @@ export function useHead(on) {
 // 버튼을 누른 순간에 호출. 권한 요청에 사용자 동작이 필요한 브라우저 대응
 export async function startHead() {
   if (head.state === 'on') return recenter();
-  if (!('DeviceOrientationEvent' in window) && typeof window.RelativeOrientationSensor !== 'function') return void (head.state = 'none');
+  if (!('DeviceOrientationEvent' in window) && typeof window.RelativeOrientationSensor !== 'function') return setState('none');
   if (!allowed) {
     try {
       const ask = window.DeviceOrientationEvent?.requestPermission;
-      if (ask && (await ask.call(DeviceOrientationEvent)) !== 'granted') { log('머리', '권한 거부'); return void (head.state = 'denied'); }
+      if (ask && (await ask.call(DeviceOrientationEvent)) !== 'granted') { log('머리', '권한 거부'); return setState('denied'); }
     } catch (err) {
       log('머리', `권한 오류 ${err?.name || ''}`);
-      return void (head.state = 'denied');
+      return setState('denied');
     }
     allowed = true;
   }
   if (!inUse) return; // 권한을 묻는 동안 다른 화면으로 나감. 고개를 쓰는 화면에 들어오면 켜짐
   close();
-  head.state = 'wait';
+  setState('wait');
   open();
 }
 

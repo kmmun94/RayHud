@@ -4,7 +4,8 @@
 import { head, startHead, recenter, swapAxis, swapSource, flipYaw, flipPitch, HEAD_TEXT } from '../head.js?v=12-23-1741';
 import { flipWristYaw } from '../wrist.js?v=12-23-1741';
 import { log } from '../log.js?v=12-23-1741';
-import { el } from './dom.js?v=12-23-1741';
+import { IDLE } from '../loop.js?v=12-23-1741';
+import { el, setText } from './dom.js?v=12-23-1741';
 
 const MIN_DEG = 8; // 이보다 덜 돌리면 다시 요청
 
@@ -92,11 +93,12 @@ export default {
         goBtn.focus();
       },
       frame() {
-        stepEl.textContent = `${step + 1} / ${STEPS.length}`;
-        askEl.textContent = note ? `${STEPS[step]}\n${note}` : STEPS[step];
-        valEl.textContent = head.state === 'on'
+        setText(stepEl, `${step + 1} / ${STEPS.length}`);
+        setText(askEl, note ? `${STEPS[step]}\n${note}` : STEPS[step]);
+        setText(valEl, head.state === 'on'
           ? `좌우 ${head.yaw.toFixed(0)}° · 상하 ${head.pitch.toFixed(0)}°`
-          : HEAD_TEXT[head.state];
+          : HEAD_TEXT[head.state]);
+        return IDLE;
       },
     };
   },

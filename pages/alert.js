@@ -1,7 +1,8 @@
 // 고개 답장: 잠깐 뜨는 예시 질문에 끄덕임(예)·가로젓기(아니오)로 답하기
 
 import { head, startHead, recenter, HEAD_TEXT } from '../head.js?v=12-23-1741';
-import { el } from './dom.js?v=12-23-1741';
+import { IDLE } from '../loop.js?v=12-23-1741';
+import { el, setText } from './dom.js?v=12-23-1741';
 import { log } from '../log.js?v=12-23-1741';
 
 const SHOW_MS = 6000;   // 질문 표시 시간 (이후 저절로 사라지며 "답 없음")
@@ -177,18 +178,18 @@ export default {
         samples = [];
       },
       frame(now) {
-        badgeEl.textContent = HEAD_TEXT[head.state];
+        setText(badgeEl, HEAD_TEXT[head.state]);
         headBtn.hidden = head.state === 'on';
-        if (!prompt) return;
+        if (!prompt) return IDLE;
 
         const elapsed = now - prompt.shownAt;
         const left = Math.max(0, 1 - elapsed / SHOW_MS);
         barFillEl.style.transform = `scaleX(${left.toFixed(3)})`;
         if (elapsed >= SHOW_MS) {
           finish(null, 'timeout');
-          return;
+          return IDLE;
         }
-        if (elapsed < GRACE_MS || head.state !== 'on') return;
+        if (elapsed < GRACE_MS || head.state !== 'on') return 0;
 
         samples.push({ t: now, yaw: head.yaw, pitch: head.pitch });
         const cutoff = now - WINDOW_MS;
@@ -201,6 +202,7 @@ export default {
           log('답장', `${verdict === 'yes' ? '끄덕임' : '가로젓기'} · 상하 폭 ${p.span.toFixed(0)}° 전환 ${p.turns} · 좌우 폭 ${y.span.toFixed(0)}° 전환 ${y.turns}`);
           finish(verdict, 'head');
         }
+        return 0;
       },
     };
   },

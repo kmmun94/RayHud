@@ -1,4 +1,4 @@
-// CSP 안전 DOM 생성 도우미 (인라인 스타일·innerHTML 미사용)
+// CSP 안전 DOM 도우미 (인라인 스타일·innerHTML 미사용)
 
 export function el(tag, attrs = null, ...children) {
   const node = document.createElement(tag);
@@ -18,4 +18,10 @@ export function el(tag, attrs = null, ...children) {
     if (child !== null && child !== undefined && child !== false) node.append(child);
   }
   return node;
+}
+
+// frame 안에서 글자를 바꿀 때 사용. textContent는 같은 값을 넣어도 레이아웃을 다시 계산하게 함
+export function setText(node, value) {
+  const text = String(value);
+  if ((node.firstChild?.data ?? '') !== text) node.textContent = text;
 }

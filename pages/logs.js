@@ -2,6 +2,7 @@
 
 import { logItems, clearLog } from '../log.js?v=12-23-1741';
 import { el } from './dom.js?v=12-23-1741';
+import { IDLE } from '../loop.js?v=12-23-1741';
 import { VERDICT } from './apps-trace.js?v=12-23-1741';
 
 const PER_PAGE = 6;
@@ -16,7 +17,7 @@ export default {
   className: 'logs-page',
   mount(root) {
     let page = 0;
-    let shown = -1;
+    let shown = null; // 마지막으로 그린 기록
 
     const infoEl = el('span', { className: 'dof-badge' });
     const listEl = el('ol', { className: 'logs-list' });
@@ -43,7 +44,7 @@ export default {
       }
       if (!all.length) listEl.append(el('li', {}, el('span', { className: 'logs-msg', text: '기록 없음' })));
       infoEl.textContent = `${all.length}개 · ${page + 1}/${pages}`;
-      shown = all.length;
+      shown = all[0];
     }
 
     return {
@@ -53,7 +54,8 @@ export default {
         prevBtn.focus();
       },
       frame() {
-        if (logItems().length !== shown) render();
+        if (logItems().at(-1) !== shown) render();
+        return IDLE;
       },
     };
   },

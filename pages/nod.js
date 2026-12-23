@@ -1,7 +1,8 @@
 // 고개 다이얼: 집어서 잡고 끄덕여 조절, 천천히 움직이면 정밀
 
 import { head, startHead, recenter } from '../head.js?v=12-23-1741';
-import { el } from './dom.js?v=12-23-1741';
+import { IDLE } from '../loop.js?v=12-23-1741';
+import { el, setText } from './dom.js?v=12-23-1741';
 import { clamp, prismGain, pickGoal } from './dial.js?v=12-23-1741';
 
 const NOD_PRISM = {
@@ -65,12 +66,13 @@ export default {
         }
         dial.pitch = head.pitch;
         dial.at = now;
-        valueEl.textContent = Math.round(dial.value);
+        setText(valueEl, Math.round(dial.value));
         fillEl.style.transform = `scaleX(${dial.value / 100})`;
         goalBar.style.left = `${dial.goal}%`;
-        goalText.textContent = `목표 ${dial.goal}`;
-        grabBtn.textContent = dial.held ? '놓기' : '잡기';
+        setText(goalText, `목표 ${dial.goal}`);
+        setText(grabBtn, dial.held ? '놓기' : '잡기');
         root.classList.toggle('held', dial.held);
+        return dial.held ? 0 : IDLE;
       },
     };
   },

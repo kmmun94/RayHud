@@ -1,7 +1,8 @@
 // 고개 고르기: 고개를 돌린 쪽의 칸을 고르고 집어서 누르기. 메뉴에서 쓰던 방식을 따로 시험하는 화면
 
 import { head, startHead, HEAD_TEXT } from '../head.js?v=12-23-1741';
-import { el } from './dom.js?v=12-23-1741';
+import { IDLE } from '../loop.js?v=12-23-1741';
+import { el, setText } from './dom.js?v=12-23-1741';
 
 const DEAD = 6;         // 가운데로 치는 각도. 이 안에서는 고른 칸을 바꾸지 않음
 const KEEP = 2;         // 경계에서 선택이 떨리지 않게 두는 여유(도)
@@ -97,10 +98,11 @@ export default {
           node.classList.toggle('is-goal', i === goal);
           node.classList.toggle('is-pick', i === pick);
         });
-        countEl.textContent = `맞힘 ${hits}\n빗나감 ${misses}`;
-        tipEl.textContent = on ? '주황 칸 쪽으로 고개를 돌리고 집기 · 밀면 가운데 맞추기'
+        setText(countEl, `맞힘 ${hits}\n빗나감 ${misses}`);
+        setText(tipEl, on ? '주황 칸 쪽으로 고개를 돌리고 집기 · 밀면 가운데 맞추기'
           : head.state === 'off' ? '집으면 고개 센서 켜기'
-            : `${HEAD_TEXT[head.state]}${head.state === 'wait' ? '' : ' · 밀어서 고르고 집기'}`;
+            : `${HEAD_TEXT[head.state]}${head.state === 'wait' ? '' : ' · 밀어서 고르고 집기'}`);
+        return IDLE;
       },
     };
   },

@@ -2,7 +2,7 @@
 
 import { head, startHead, recenter } from '../head.js?v=12-23-1741';
 import { wrist, startWrist, stopWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-23-1741';
-import { el } from './dom.js?v=12-23-1741';
+import { el, setText } from './dom.js?v=12-23-1741';
 import { DIRS, clamp, wrap, project, unproject, createView } from './world.js?v=12-23-1741';
 
 const STORE_KEY = 'rayhud.presets';
@@ -53,6 +53,11 @@ const DEFAULT_WIDGETS = {
   walk: { front: 'compass', left: 'stopwatch', right: 'counter', top: 'checklist' },
   stage: { front: 'cue', left: 'timer', right: 'memo', top: 'checklist' },
 };
+
+// toLocale…String은 부를 때마다 형식을 새로 만들어 느림
+const CLOCK = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+const TIME = new Intl.DateTimeFormat('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
+const DATE = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' });
 
 function fmtClock(sec) {
   const s = Math.max(0, Math.ceil(sec));
@@ -197,8 +202,8 @@ export default {
         render() {
           const d = new Date();
           return {
-            main: d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }),
-            sub: d.toLocaleDateString('ko-KR', { month: 'long', day: 'numeric', weekday: 'short' }),
+            main: CLOCK.format(d),
+            sub: DATE.format(d),
           };
         },
       },
@@ -298,7 +303,7 @@ export default {
         render() {
           const d = new Date();
           return {
-            main: d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false }),
+            main: TIME.format(d),
             sub: `머리 기준 ${relHeading(eye.yaw)}`,
           };
         },
@@ -544,8 +549,8 @@ export default {
           const [yaw, pitch] = places[worldId][item.slot];
           const at = project({ yaw, pitch }, eye);
           const content = widgetOf(item.slot).render(now);
-          item.mainEl.textContent = content.main;
-          item.subEl.textContent = content.sub;
+          setText(item.mainEl, content.main);
+          setText(item.subEl, content.sub);
 
           if (at) {
             item.node.style.transform = `translate(${at.x.toFixed(1)}px, ${at.y.toFixed(1)}px)`;
@@ -573,37 +578,45 @@ export default {
         for (const side in out) more[side].hidden = !out[side];
 
         const w = currentWorld();
-        headWorldEl.textContent = `${w.name} · ${w.tag}`;
+        setText(headWorldEl, `${w.name} · ${w.tag}`);
         headWorldEl.classList.toggle('is-flash', now < flashUntil);
-        headWristEl.textContent = wrist.state === 'on'
+        setText(headWristEl, wrist.state === 'on'
           ? `손목 ${Math.round(wrist.roll)}°`
-          : WRIST_TEXT[wrist.state];
-        worldBtn.textContent = `월드: ${w.name}`;
+          : WRIST_TEXT[wrist.state]);
+        setText(worldBtn, `월드: ${w.name}`);
 
         if (activeSlot) {
           const actW = widgetOf(activeSlot);
-          headActiveEl.textContent = `활성: ${actW.title}`;
+          setText(headActiveEl, `활성: ${actW.title}`);
           if (actW.action) {
             actionBtn.disabled = false;
-            actionBtn.textContent = actW.actionLabel();
+            setText(actionBtn, actW.actionLabel());
           } else {
             actionBtn.disabled = true;
-            actionBtn.textContent = '동작 없음';
+            setText(actionBtn, '동작 없음');
           }
         } else {
           const fallbackW = widgetOf(lastActiveSlot);
-          headActiveEl.textContent = `대상: ${fallbackW.title}`;
+          setText(headActiveEl, `대상: ${fallbackW.title}`);
           actionBtn.disabled = true;
-          actionBtn.textContent = '창 바라보기';
+          setText(actionBtn, '창 바라보기');
         }
 
         if (now < noteUntil && note) {
-          noteEl.textContent = note;
+          setText(noteEl, note);
         } else {
-          noteEl.textContent = wrist.state === 'on'
+          setText(noteEl, wrist.state === 'on'
             ? '손목 비틀기 월드 전환 · 집기로 실행 · 위젯 교체'
-            : '방향키 시선 · Q/E 월드 전환 · Tab/Enter 실행';
+            : '방향키 시선 · Q/E 월드 전환 · Tab/Enter 실행');
         }
+
+        // 고개·손목이 멈춰 있으면 다음에 바뀔 때까지 쉼
+        if (state.stopwatch.running) return 50;
+        let wait = 1000 - (Date.now() % 1000); // 시계의 초
+        if (Object.values(timers).some((t) => t.running)) wait = Math.min(wait, 200);
+        if (now < flashUntil) wait = Math.min(wait, flashUntil - now);
+        if (now < noteUntil) wait = Math.min(wait, noteUntil - now);
+        return wait;
       },
     };
   },
