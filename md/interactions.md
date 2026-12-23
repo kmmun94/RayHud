@@ -4,7 +4,7 @@
 
 | 화면 | 조작 | 근거 |
 |---|---|---|
-| 링 메뉴 | 고개를 돌린 쪽 선택, 집어서 열기 | 차례로 넘기는 목록보다 바로 고르는 목록이 나음 ([Switching Between Worlds, ISMAR 2026](https://www.ieeeismar.net/2026/papers/)) |
+| 링 메뉴 | 밴드로 밀어 고르고 집어서 열기. 가운데 버튼으로 고개로 고르기를 켜면 고개를 돌린 쪽 선택 | 차례로 넘기는 목록보다 바로 고르는 목록이 나음 ([Switching Between Worlds, ISMAR 2026](https://www.ieeeismar.net/2026/papers/)) |
 | 웹앱 모음 | 분류·페이지에서 웹앱을 골라 집으면 원본 HTTPS 주소로 바로 이동 | 개별 Meta AI 앱 등록 없이 같은 창 탐색으로 실행, 중지 집기로 복귀(안경 실기 미확인) |
 | 공간 카드 | 고개를 돌려 주변에 고정된 카드 보기, 카드를 끌거나 고개로 옮겨 다시 고정 | 연구가 아닌 3DoF 화면 고정 방식. 끌기는 [메타 입력 문서](https://wearables.developer.meta.com/docs/develop/webapps/build/input-and-navigation/)의 방식. 끌기는 안경 실기 미확인 |
 | 고개 다이얼 | 집어서 잡고 끄덕여 값 조절 | 고개 각도의 변화량을 입력으로 사용 ([MagicPitch, ISMAR 2026](https://doi.org/10.1109/ISMAR70079.2026.00016)), 느린 움직임의 배율 축소 ([PRISM, TOCHI 2007](https://doi.org/10.1145/1229855.1229857)) |
@@ -21,7 +21,11 @@
 
 - 시작 화면은 웹앱 모음과 묶음 3개(데모·조작·점검)로 고정. 새 화면은 묶음 안에만 추가 (`pages/index.js`)
 - 상하좌우에 하나씩 두어 밴드로 한 번 밀면 초점 이동
-- 메뉴를 연 직후에는 고개가 가운데를 한 번 지난 뒤부터 고개로 선택
+- 처음 초점은 첫 항목. 집기만 해서는 고개로 고르기가 켜지지 않음
+- 고개로 고르기는 가운데 버튼을 집어서 켜고 끔. 모든 링 화면이 공유하고, 앱을 다시 열면 꺼짐
+- 켜거나 메뉴를 연 순간 보던 방향이 가운데. 그때 초점은 고개를 움직이기 전까지 유지
+- 고개 방향은 파란 점으로 표시
+- 밴드로 초점을 옮기면 고개 선택을 멈추고, 고개가 그 자리에서 8도 넘게 움직이면 다시 고개로 선택
 
 ## 공간 카드 배치
 
@@ -78,7 +82,7 @@
 
 | 값 | 위치 |
 |---|---|
-| 링 가운데 영역 5도, 경계 여유 1.5도 | `pages/ring.js`의 `RING_DEAD`, `RING_KEEP` |
+| 링 가운데 영역 6도, 경계 여유 2도, 밴드 뒤 고개 복귀 8도, 점 배율 1도당 20픽셀 | `pages/ring.js`의 `RING_DEAD`, `RING_KEEP`, `RESUME`, `PX_PER_DEG` |
 | 화면 폭 14도(1도당 약 43픽셀, [UploadVR 측정값](https://uploadvr.com/meta-ray-ban-display-review)) | `pages/space.js`의 `FOCAL` |
 | 들기 판정 0.25초, 끌기 판정 12픽셀, 끌기 배율 1 | `pages/space.js`의 `HOLD_MS`, `MOVE_PX`, `DRAG_GAIN` |
 | 고개 다이얼 무시 속도 1.5도/초, 전체 배율 속도 15도/초 | `pages/nod.js`의 `NOD_PRISM` |
