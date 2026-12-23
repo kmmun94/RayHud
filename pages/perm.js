@@ -5,6 +5,7 @@ import { IDLE, wake } from '../loop.js?v=12-24-0836';
 import { log } from '../log.js?v=12-24-0836';
 
 const GEO_TIMEOUT_MS = 10000;
+const ASKING = '요청 중…';
 const GEO_CODES = {
   1: 'PERMISSION_DENIED',
   2: 'POSITION_UNAVAILABLE',
@@ -20,6 +21,7 @@ function fmtTime(ms) {
   });
 }
 
+// 화면에는 이름과 할 일만. 브라우저가 준 문장은 기록에만 남김
 // 오류 이름별 뜻과 할 일. 메타 문서의 권한·개발자 모드 조건 기준
 const ERROR_HINTS = {
   NotAllowedError: '권한 거부. 안경 앱 메뉴 Permissions에서 허용',
@@ -35,9 +37,8 @@ const ERROR_HINTS = {
 
 function fmtError(err, fallback) {
   const name = err?.name || 'Error';
-  const msg = err?.message || fallback;
   const hint = ERROR_HINTS[name];
-  return hint ? `${name}: ${msg}\n→ ${hint}` : `${name}: ${msg}`;
+  return hint ? `${name}\n→ ${hint}` : `${name}: ${err?.message || fallback}`;
 }
 
 // 허용 상태와 앱에 보이는 장치 수. 권한을 허용했는데 장치가 0개면 개발자 모드 조건에 걸린 것으로 봄
@@ -60,6 +61,8 @@ export default {
   className: 'perm-page',
   mount(root) {
     let sessionToken = 0;
+    let micRun = 0; // 요청 번호. 멈추거나 다시 누르면 늘려, 늦게 열린 앞 요청을 바로 닫음
+    let camRun = 0;
     let micStream = null;
     let camStream = null;
     let audioCtx = null;
@@ -102,11 +105,11 @@ export default {
     );
 
     const TAGS = new Map();
-    function setTone(node, tone) {
+    function setTone(node, tone, detail = '') {
       node.classList.toggle('is-ok', tone === 'ok');
       node.classList.toggle('is-err', tone === 'err');
       // 결과 문구를 넣은 뒤 기록. 성공·실패만
-      if (tone) queueMicrotask(() => log('권한', `${TAGS.get(node) || ''} ${tone === 'ok' ? '성공' : '실패'} · ${node.textContent}`));
+      if (tone) queueMicrotask(() => log('권한', `${TAGS.get(node) || ''} ${tone === 'ok' ? '성공' : '실패'} · ${node.textContent}${detail && ` · ${detail}`}`));
     }
 
     TAGS.set(geoStateEl, '위치').set(micStateEl, '마이크').set(camStateEl, '카메라');
@@ -119,13 +122,16 @@ export default {
       wake();
     }
 
-    function stopMic() {
-      if (micStream) {
-        for (const t of micStream.getTracks()) {
-          try { t.stop(); } catch { /* 이미 정지된 트랙 무시 */ }
-        }
-        micStream = null;
+    function closeStream(stream) {
+      for (const t of stream?.getTracks() ?? []) {
+        try { t.stop(); } catch { /* 이미 정지된 트랙 무시 */ }
       }
+    }
+
+    function stopMic() {
+      micRun++;
+      closeStream(micStream);
+      micStream = null;
       if (audioCtx) {
         try { audioCtx.close(); } catch { /* 이미 닫힌 컨텍스트 무시 */ }
         audioCtx = null;
@@ -138,15 +144,13 @@ export default {
     }
 
     function stopCam() {
-      if (camStream) {
-        for (const t of camStream.getTracks()) {
-          try { t.stop(); } catch { /* 이미 정지된 트랙 무시 */ }
-        }
-        camStream = null;
-      }
+      camRun++;
+      closeStream(camStream);
+      camStream = null;
       camLabel = '';
       try { videoEl.pause(); } catch { /* 무시 */ }
       videoEl.srcObject = null;
+      camBox.classList.remove('is-failed');
       camEmptyEl.hidden = false;
       updateBadge();
     }
@@ -157,6 +161,9 @@ export default {
       const hadCam = Boolean(camStream);
       stopMic();
       stopCam();
+      for (const node of TAGS.keys()) {
+        if (node.textContent.endsWith(ASKING)) node.textContent = '중지됨'; // 답이 와도 버리므로 기다리는 문구를 남기지 않음
+      }
       if (markStopped) {
         if (hadMic) {
           micStateEl.textContent = '중지됨';
@@ -176,7 +183,7 @@ export default {
         return;
       }
       const token = sessionToken;
-      geoStateEl.textContent = '위치 요청 중…';
+      geoStateEl.textContent = `위치 ${ASKING}`;
       setTone(geoStateEl, null);
       navigator.geolocation.getCurrentPosition(
         (pos) => {
@@ -190,10 +197,8 @@ export default {
         (err) => {
           if (token !== sessionToken) return;
           const codeName = GEO_CODES[err?.code] || 'ERROR';
-          const codeNum = err?.code ?? '-';
-          geoStateEl.textContent = `${codeName}(${codeNum}): ${err?.message || '위치 확인 실패'}`
-            + (ERROR_HINTS[codeName] ? `\n→ ${ERROR_HINTS[codeName]}` : '');
-          setTone(geoStateEl, 'err');
+          geoStateEl.textContent = fmtError({ name: codeName, message: err?.message }, '위치 확인 실패');
+          setTone(geoStateEl, 'err', err?.message);
         },
         { timeout: GEO_TIMEOUT_MS, maximumAge: 0 },
       );
@@ -206,15 +211,12 @@ export default {
         setTone(micStateEl, 'err');
         return;
       }
-      const token = sessionToken;
-      micStateEl.textContent = '마이크 요청 중…';
+      const run = micRun;
+      micStateEl.textContent = `마이크 ${ASKING}`;
       setTone(micStateEl, null);
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        if (token !== sessionToken) {
-          for (const t of stream.getTracks()) try { t.stop(); } catch {}
-          return;
-        }
+        if (run !== micRun) return closeStream(stream);
         micStream = stream;
         const track = stream.getAudioTracks()[0];
         const label = track?.label || '기본 마이크';
@@ -238,9 +240,9 @@ export default {
         updateBadge();
       } catch (err) {
         const facts = await deviceFacts('microphone', 'audioinput');
-        if (token !== sessionToken) return;
+        if (run !== micRun) return;
         micStateEl.textContent = `${fmtError(err, '마이크 열기 실패')}\n${facts}`;
-        setTone(micStateEl, 'err');
+        setTone(micStateEl, 'err', err?.message);
       }
     }
 
@@ -251,15 +253,12 @@ export default {
         setTone(camStateEl, 'err');
         return;
       }
-      const token = sessionToken;
-      camStateEl.textContent = '카메라 요청 중…';
+      const run = camRun;
+      camStateEl.textContent = `카메라 ${ASKING}`;
       setTone(camStateEl, null);
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ video: true });
-        if (token !== sessionToken) {
-          for (const t of stream.getTracks()) try { t.stop(); } catch {}
-          return;
-        }
+        if (run !== camRun) return closeStream(stream);
         camStream = stream;
         const track = stream.getVideoTracks()[0];
         camLabel = track?.label || '기본 카메라';
@@ -271,10 +270,10 @@ export default {
         updateBadge();
       } catch (err) {
         const facts = await deviceFacts('camera', 'videoinput');
-        if (token !== sessionToken) return;
-        camEmptyEl.hidden = false;
+        if (run !== camRun) return;
+        camBox.classList.add('is-failed');
         camStateEl.textContent = `${fmtError(err, '카메라 열기 실패')}\n${facts}`;
-        setTone(camStateEl, 'err');
+        setTone(camStateEl, 'err', err?.message);
       }
     }
 

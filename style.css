@@ -228,6 +228,8 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
   display: grid; place-items: center; overflow: hidden;
 }
 #perm-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.perm-cam-box.is-failed { flex: none; min-height: 0; }
+.perm-cam-box.is-failed .perm-video-wrap { display: none; }
 .perm-cam-empty { position: absolute; font-size: 20px; color: #8aa; }
 .perm-cam-foot {
   display: flex; align-items: center; gap: 10px; padding: 8px 12px;
