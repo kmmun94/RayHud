@@ -46,12 +46,17 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
 #more-up { left: 280px; top: 4px; }
 #space-center { position: absolute; left: 190px; bottom: 16px; width: 220px; min-height: 64px; padding: 0; font-size: 24px; }
 
-/* 고개 다이얼 */
-#dial { position: relative; width: 100%; height: 28px; border-radius: 14px; background: #333; }
-#dial-fill { width: 100%; height: 100%; border-radius: 14px; background: #999; transform-origin: left; }
-#dial-goal { position: absolute; top: -12px; width: 6px; height: 52px; margin-left: -3px; background: #ffb347; }
-.held #dial-fill { background: #5ec8ff; }
-.held #dial-value { color: #5ec8ff; }
+/* 고개·손목 다이얼 공용 */
+.dial-track { position: relative; width: 100%; height: 28px; border-radius: 14px; background: #333; }
+.dial-fill { width: 100%; height: 100%; border-radius: 14px; background: #999; transform-origin: left; }
+.dial-goal { position: absolute; top: -12px; width: 6px; height: 52px; margin-left: -3px; background: #ffb347; }
+.held .dial-fill { background: #5ec8ff; }
+.held .huge { color: #5ec8ff; }
+.twist-top { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.twist-state { font-size: 20px; color: #aaa; }
+.twist-page.held .dial-fill { background: #ffb347; }
+.twist-page.held .huge { color: #ffb347; }
+.twist-page .dial-goal { background: #5ec8ff; }
 
 /* 곁눈 신호 */
 #signal { width: 220px; height: 220px; flex: none; display: grid; place-items: center; font-size: 90px; font-weight: 700; }
@@ -168,3 +173,23 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
 }
 .perm-actions { gap: 10px; }
 .perm-actions button { min-height: 72px; font-size: 24px; padding: 0 6px; border-radius: 18px; }
+
+/* 고개 답장 */
+.alert-page { display: flex; flex-direction: column; justify-content: space-between; gap: 16px; padding: 20px 24px; }
+.alert-card, .alert-idle {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px;
+  padding: 28px; border-radius: 28px; border: 2px solid #4b6a78; background: #101a20;
+}
+.alert-idle { border-color: #333; background: #0d1115; gap: 14px; }
+.alert-question { font-size: 46px; font-weight: 700; color: #fff; line-height: 1.25; }
+.alert-bar { width: 100%; height: 12px; border-radius: 6px; background: #263842; overflow: hidden; }
+.alert-bar-fill { width: 100%; height: 100%; border-radius: 6px; background: #5ec8ff; transform-origin: left; }
+.alert-guide { font-size: 24px; color: #9ec8dd; }
+.alert-last-q { font-size: 26px; color: #aaa; }
+.alert-result { font-size: 84px; font-weight: 700; line-height: 1.1; color: #fff; }
+.alert-result.is-yes { color: #7ae582; }
+.alert-result.is-no { color: #ff8a7a; }
+.alert-result.is-none { color: #ffb347; }
+.alert-sub { font-size: 22px; color: #bbb; }
+.alert-actions { gap: 14px; }
+.alert-actions button { min-height: 80px; font-size: 26px; }

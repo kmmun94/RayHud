@@ -2,15 +2,13 @@
 
 import { head, recenter } from '../head.js';
 import { el } from './dom.js';
+import { clamp, prismGain, pickGoal } from './dial.js';
 
-const SLOW = 1.5; // 도/초. 이보다 느리면 흔들림으로 보고 무시
-const FAST = 15;  // 도/초. 이보다 빠르면 전체 배율
-const GAIN = 4;   // 전체 배율에서 1도당 값
-const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-
-function dialGain(speed) {
-  return speed < SLOW ? 0 : GAIN * clamp(speed / FAST, 0.1, 1);
-}
+const NOD_PRISM = {
+  slow: 1.5, // 도/초. 이보다 느리면 흔들림으로 보고 무시
+  fast: 15,  // 도/초. 이보다 빠르면 전체 배율
+  gain: 4,   // 전체 배율에서 1도당 값
+};
 
 export default {
   id: 'nod',
@@ -21,16 +19,10 @@ export default {
 
     const goalText = el('h1', { id: 'dial-goal-text' });
     const valueEl = el('div', { id: 'dial-value', className: 'huge' });
-    const fillEl = el('div', { id: 'dial-fill' });
-    const goalBar = el('div', { id: 'dial-goal' });
-    const barEl = el('div', { id: 'dial' }, fillEl, goalBar);
+    const fillEl = el('div', { id: 'dial-fill', className: 'dial-fill' });
+    const goalBar = el('div', { id: 'dial-goal', className: 'dial-goal' });
+    const barEl = el('div', { id: 'dial', className: 'dial-track' }, fillEl, goalBar);
     const tipEl = el('p', { id: 'nod-tip', text: '집어서 잡고, 끄덕여 목표에 맞춘 뒤 다시 집기' });
-
-    function newGoal() {
-      let goal;
-      do goal = 5 + Math.floor(Math.random() * 91); while (Math.abs(goal - dial.value) < 20);
-      dial.goal = goal;
-    }
 
     const grabBtn = el('button', {
       id: 'grab',
@@ -45,7 +37,7 @@ export default {
           }
           const miss = Math.abs(Math.round(dial.value) - dial.goal);
           tipEl.textContent = miss <= 1 ? '맞춤! 새 목표 시작' : `${miss} 차이. 다시 잡아 조절`;
-          if (miss <= 1) newGoal();
+          if (miss <= 1) dial.goal = pickGoal(dial.value);
         },
       },
     });
@@ -67,7 +59,7 @@ export default {
         const dt = (now - dial.at) / 1000;
         const move = head.pitch - dial.pitch;
         if (dial.held && dt > 0 && dt < 0.2) {
-          dial.value = clamp(dial.value + move * dialGain(Math.abs(move) / dt), 0, 100);
+          dial.value = clamp(dial.value + move * prismGain(Math.abs(move) / dt, NOD_PRISM), 0, 100);
         }
         dial.pitch = head.pitch;
         dial.at = now;

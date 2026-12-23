@@ -1,0 +1,119 @@
+// 손목 다이얼: 집어서 잡고 손목을 비틀어 조절, 놓기 직전(0.15초 전) 값으로 확정
+
+import { wrist, startWrist, stopWrist, recenterWrist, WRIST_TEXT } from '../wrist.js';
+import { el } from './dom.js';
+import { clamp, wrapDeg, prismGain, pickGoal, valueBefore } from './dial.js';
+
+const TWIST_PRISM = {
+  slow: 2.5, // 도/초. 이보다 느리면 흔들림으로 보고 무시
+  fast: 45,  // 도/초. 이보다 빠르면 전체 배율
+  gain: 1.4, // 전체 배율에서 1도당 값
+};
+const COMMIT_BACK_MS = 150; // 놓으려고 집는 순간의 손목 튐 회피 (약 0.15초 전 값 확정)
+const HISTORY_KEEP_MS = 400;
+
+export default {
+  id: 'twist',
+  title: '손목 다이얼',
+  className: 'stack twist-page',
+  mount(root) {
+    const dial = {
+      value: 50,
+      goal: 73,
+      held: false,
+      roll: 0,
+      at: 0,
+      history: [],
+    };
+
+    const goalText = el('h1', { id: 'twist-goal-text' });
+    const stateEl = el('p', { id: 'twist-state', className: 'twist-state', role: 'status' });
+    const valueEl = el('div', { id: 'twist-value', className: 'huge' });
+    const fillEl = el('div', { id: 'twist-fill', className: 'dial-fill' });
+    const goalBar = el('div', { id: 'twist-goal', className: 'dial-goal' });
+    const barEl = el('div', { id: 'twist-dial', className: 'dial-track' }, fillEl, goalBar);
+    const tipEl = el('p', { id: 'twist-tip', text: '집어서 잡고, 손목을 비틀어 목표에 맞춘 뒤 다시 집기' });
+
+    const grabBtn = el('button', {
+      id: 'twist-grab',
+      type: 'button',
+      text: '잡기',
+      on: {
+        click: () => {
+          const now = performance.now();
+          if (!dial.held) {
+            dial.held = true;
+            recenterWrist();
+            dial.roll = wrist.roll;
+            dial.at = now;
+            dial.history = [{ t: now, value: dial.value }];
+            tipEl.textContent = wrist.state === 'on'
+              ? '손목을 비틀어 조절. 천천히 돌리면 정밀'
+              : '센서 없음: 위아래 방향키로 조절 후 다시 집기';
+            return;
+          }
+          dial.held = false;
+          if (wrist.state === 'on') {
+            dial.value = valueBefore(dial.history, now, COMMIT_BACK_MS, dial.value);
+          }
+          dial.history = [];
+          const miss = Math.abs(Math.round(dial.value) - dial.goal);
+          tipEl.textContent = miss <= 1 ? '맞춤! 새 목표 시작' : `${miss} 차이. 다시 잡아 조절`;
+          if (miss <= 1) dial.goal = pickGoal(dial.value);
+        },
+      },
+    });
+
+    root.append(
+      el('div', { className: 'twist-top' }, goalText, stateEl),
+      valueEl,
+      barEl,
+      tipEl,
+      grabBtn,
+    );
+
+    return {
+      enter() {
+        dial.held = false;
+        dial.history = [];
+        startWrist();
+        grabBtn.focus();
+      },
+      leave() {
+        dial.held = false;
+        dial.history = [];
+        stopWrist();
+      },
+      key(key) {
+        if (key !== 'ArrowUp' && key !== 'ArrowDown') return false;
+        if (dial.held) {
+          dial.value = clamp(dial.value + (key === 'ArrowUp' ? 1 : -1), 0, 100);
+          dial.history = [{ t: performance.now(), value: dial.value }];
+        }
+        return true;
+      },
+      frame(now) {
+        const dt = (now - dial.at) / 1000;
+        const move = wrapDeg(wrist.roll - dial.roll);
+        if (dial.held && wrist.state === 'on' && dt > 0 && dt < 0.2) {
+          dial.value = clamp(dial.value + move * prismGain(Math.abs(move) / dt, TWIST_PRISM), 0, 100);
+          dial.history.push({ t: now, value: dial.value });
+          const cutoff = now - HISTORY_KEEP_MS;
+          while (dial.history.length > 1 && dial.history[0].t < cutoff) dial.history.shift();
+        }
+        dial.roll = wrist.roll;
+        dial.at = now;
+
+        valueEl.textContent = Math.round(dial.value);
+        fillEl.style.transform = `scaleX(${dial.value / 100})`;
+        goalBar.style.left = `${dial.goal}%`;
+        goalText.textContent = `목표 ${dial.goal}`;
+        stateEl.textContent = wrist.state === 'on'
+          ? `${WRIST_TEXT.on} · ${Math.round(wrist.roll)}°`
+          : WRIST_TEXT[wrist.state];
+        grabBtn.textContent = dial.held ? '놓기' : '잡기';
+        root.classList.toggle('held', dial.held);
+      },
+    };
+  },
+};

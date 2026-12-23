@@ -6,6 +6,8 @@ import nod from './nod.js';
 import glance from './glance.js';
 import dof from './dof.js';
 import perm from './perm.js';
+import alert from './alert.js';
+import twist from './twist.js';
 import check from './check.js';
 
 export const PAGES = [
@@ -14,5 +16,7 @@ export const PAGES = [
   glance,
   dof,
   perm,
+  alert,
+  twist,
   check,
 ];
