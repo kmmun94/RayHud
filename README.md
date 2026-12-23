@@ -47,6 +47,7 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | `pages/dom.js` | CSP 안전 DOM 생성 도우미 |
 | `pages/dial.js` | 고개·손목 다이얼 공용 PRISM 계산 |
 | `pages/ring.js` | 홈 허브(등록 페이지를 방사형 슬롯으로 자동 배치) |
+| `pages/apps.js` | 웹앱 모음(추천 HTTPS 웹앱 분류·선택 후 바로 실행) |
 | `pages/space.js` | 공간 카드 |
 | `pages/nod.js` | 고개 다이얼 |
 | `pages/glance.js` | 곁눈 신호 |
