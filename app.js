@@ -1,7 +1,7 @@
 // 화면 라우터 및 공용 프레임 루프. 주소의 # 뒤가 화면 이름, 뒤로 가기는 브라우저 기록 사용
 
-import { createRing } from './pages/ring.js?v=12-23g';
-import { HOME, GROUPS, PAGES } from './pages/index.js?v=12-23g';
+import { createRing } from './pages/ring.js?v=12-23h';
+import { HOME, GROUPS, PAGES } from './pages/index.js?v=12-23h';
 
 const app = document.getElementById('app');
 const views = {};
@@ -71,6 +71,7 @@ async function checkUpdate() {
 checkUpdate();
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 setInterval(() => { if (isMenu()) checkUpdate(); }, 60000); // 조작 중인 화면은 건드리지 않음
+addEventListener('hashchange', () => { if (isMenu()) checkUpdate(); }); // 메뉴로 돌아올 때도 확인
 
 function loop(now) {
   views[current]?.ctrl?.frame?.(now);

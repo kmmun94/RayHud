@@ -1,7 +1,7 @@
 // 위치·마이크·카메라 실기 권한 시험 (버튼을 눌렀을 때만 요청)
 
-import { el } from './dom.js?v=12-23g';
-import { log } from '../log.js?v=12-23g';
+import { el } from './dom.js?v=12-23h';
+import { log } from '../log.js?v=12-23h';
 
 const GEO_TIMEOUT_MS = 10000;
 const GEO_CODES = {
