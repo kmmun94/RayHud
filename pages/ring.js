@@ -3,8 +3,8 @@
 // 끌기를 켠 안경(body의 touch-action: none)에서는 집기가 포인터로 들어와 화면 한 점을 누름.
 // 그래서 가운데에는 버튼을 두지 않고, 버튼이 아닌 곳을 누르면 초점이 있는 항목을 누른 것으로 처리
 
-import { head, startHead, HEAD_TEXT } from '../head.js?v=12-23-1642';
-import { el } from './dom.js?v=12-23-1642';
+import { head, startHead, HEAD_TEXT } from '../head.js?v=12-23-1650';
+import { el } from './dom.js?v=12-23-1650';
 
 const RING_DEAD = 6;    // 가운데로 치는 각도. 이 안에서는 초점을 바꾸지 않음
 const RING_KEEP = 2;    // 경계에서 선택이 떨리지 않게 두는 여유(도)
