@@ -8,4 +8,5 @@
 - 커밋 첫 줄은 `<주제> : <설명>`, 설명 끝은 체언형. 에이전트 이름과 `Co-Authored-By` 금지
 - `index.html`의 Content-Security-Policy 유지. 외부 접속이 필요하면 해당 주소만 추가
 - 빌드 도구와 외부 라이브러리 없이 HTML·CSS·JavaScript만 사용
+- 앱 파일을 바꾸면 푸시 전에 `tools/bump-version.sh` 실행. 모든 import에 같은 `?v=`가 붙어야 하며, 다르면 모듈이 두 번 로드됨
 - 커밋 주제: [md/commit-topics.md](md/commit-topics.md)

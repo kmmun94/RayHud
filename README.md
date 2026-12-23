@@ -31,6 +31,7 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | 버튼 이동 | 엄지로 밀기 | 방향키 (공간 탐색을 켠 Chrome·Edge), 그 밖은 Tab |
 | 누르기 | 검지 집기 | Enter |
 | 고개로 고르기 | 링 메뉴에서는 임시로 끔(`pages/ring.js`의 `HEAD_PICK`) | 방향키로 대신 |
+| 고개 축 맞추기 | 끄덕였는데 좌우로 잡히면 입력 확인의 `앞뒤 축`, 위아래가 반대면 `상하 반전` | 해당 없음 |
 | 3DoF 모의 입력 | 실제 머리·손목 센서 사용 | `WASD`(머리), `IJKL`·`U`/`O`(손목), `R`(0점), 또는 `모의 입력` 버튼 |
 | 카드 옮기기 | 집은 채 손이나 고개를 움직이고 떼기, 또는 짧게 집어 들고 고개로 옮긴 뒤 다시 집기 | 마우스 끌기, 또는 Enter와 방향키 |
 | 뒤로 | 중지 집기 | 브라우저 뒤로 가기 |
@@ -44,6 +45,9 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | `app.js` | 해시 라우터, 프레임 루프, 키 입력 분배 |
 | `head.js` | 공용 고개 방향(IMU) 모듈 |
 | `wrist.js` | 공용 손목 뉴럴 밴드(3DoF) 모듈 |
+| `log.js` | 안경 안 기록(localStorage, 외부 전송 없음) |
+| `version.txt` | 배포된 버전. 앱이 확인해 새 버전이면 다시 불러옴 |
+| `tools/bump-version.sh` | 버전을 `version.txt`·`index.html`·모든 import 주소에 함께 넣는 스크립트 |
 | `pages/index.js` | 시작 화면과 묶음(데모·조작·점검)의 화면 목록 |
 | `pages/dom.js` | CSP 안전 DOM 생성 도우미 |
 | `pages/dial.js` | 고개·손목 다이얼 공용 PRISM 계산 |
@@ -56,7 +60,8 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | `pages/perm.js` | 위치·마이크·카메라 권한 시험 |
 | `pages/alert.js` | 고개 답장(잠깐 뜨는 질문에 끄덕임·가로젓기 응답) |
 | `pages/twist.js` | 손목 다이얼(손목 비틀기로 값 조절) |
-| `pages/check.js` | 입력 확인 |
+| `pages/check.js` | 입력 확인(상하 반전, 앞뒤 축 바꾸기) |
+| `pages/logs.js` | 기록(권한 결과·센서 상태·고개 답장 판정·다이얼) |
 
 ### 새 페이지 추가
 
@@ -64,6 +69,10 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 2. `pages/index.js`의 `GROUPS`에서 알맞은 묶음의 `pages`에 추가. 시작 화면에는 직접 추가하지 않음.
 
 `main` 브랜치에 푸시하면 GitHub Pages로 자동 배포.
+
+### 배포와 캐시
+
+GitHub Pages는 파일을 최대 10분 캐시하고, 안경은 재시작해도 그 캐시를 씀. 그래서 앱 파일을 바꾸면 푸시 전에 `tools/bump-version.sh`로 버전을 올림. 모든 파일 주소에 `?v=버전`이 붙고, 실행 중인 앱은 `version.txt`를 캐시 없이 읽어 버전이 다르면 새 주소로 다시 불러옴(화면 전환·메뉴에서 1분마다). 링 메뉴 오른쪽 아래 작은 글자가 실행 중인 버전.
 
 ## 문서
 
