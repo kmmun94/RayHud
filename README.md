@@ -45,9 +45,10 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | `app.js` | 해시 라우터, 프레임 루프, 키 입력 분배 |
 | `head.js` | 공용 고개 방향(IMU) 모듈 |
 | `wrist.js` | 공용 손목 뉴럴 밴드(3DoF) 모듈 |
+| `conn-test.html`·`.js`·`.css` | 연결 시험(본체와 분리된 임시 페이지, 자체 CSP로 공개 시험 브로커 하나만 접속) |
 | `log.js` | 안경 안 기록(localStorage, 외부 전송 없음) |
 | `version.txt` | 배포된 버전. 앱이 확인해 새 버전이면 다시 불러옴 |
-| `tools/bump-version.sh` | 버전을 `version.txt`·`index.html`·모든 import 주소에 함께 넣는 스크립트 |
+| `tools/bump-version.sh` | 버전을 `version.txt`·`index.html`·`conn-test.html`·모든 import 주소에 함께 넣는 스크립트 |
 | `pages/index.js` | 시작 화면과 묶음(데모·조작·점검)의 화면 목록 |
 | `pages/dom.js` | CSP 안전 DOM 생성 도우미 |
 | `pages/dial.js` | 고개·손목 다이얼 공용 PRISM 계산 |
@@ -68,6 +69,7 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | `pages/alert.js` | 고개 답장(잠깐 뜨는 질문에 끄덕임·가로젓기 응답) |
 | `pages/twist.js` | 손목 다이얼(손목 비틀기로 값 조절) |
 | `pages/pointer.js` | 손목 포인터(손목으로 가리켜 칸 고르기) |
+| `pages/conn.js` | 연결 시험 페이지로 가는 안내 |
 | `pages/update.js` | 현재·배포 버전과 갱신 상태 표시 |
 | `pages/check.js` | 입력 확인(고개 각도·원본 값) |
 | `pages/logs.js` | 기록(권한 결과·센서 상태·고개 답장 판정·다이얼·웹앱 링크 진단) |
