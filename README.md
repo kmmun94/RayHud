@@ -12,6 +12,18 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 
 조건은 만 18세 이상, 안경 소프트웨어 v131 이상. 상세는 [메타 도움말](https://www.meta.com/help/ai-glasses/1472020155098207/).
 
+## 권한
+
+안경에서 앱 메뉴의 Permissions로 허용·해제. 허용과 별도로 기능별 조건이 있음.
+
+| 기능 | 조건 | 앱에서 사용 |
+|---|---|---|
+| 고개·손목 센서 | 센서 권한 | 사용 중 |
+| 위치 | 위치 권한, 휴대폰 연결 | 없음 |
+| 카메라·마이크 | 권한, 메타 개발자 인증, 개발자 모드. 주소만 추가한 앱은 사용 불가 | 없음 |
+
+근거: 메타 문서의 [센서·위치](https://wearables.developer.meta.com/docs/develop/webapps/build/sensors-and-location/), [카메라·마이크](https://wearables.developer.meta.com/docs/develop/webapps/build/camera-and-mic/). 위치·카메라·마이크는 안경에서 미확인.
+
 ## 조작
 
 | 동작 | 안경 | PC 브라우저 |
