@@ -1,7 +1,7 @@
 // 화면 라우터 및 공용 프레임 루프. 주소의 # 뒤가 화면 이름, 뒤로 가기는 브라우저 기록 사용
 
-import { createRing } from './pages/ring.js?v=12-23-1714';
-import { HOME, GROUPS, PAGES } from './pages/index.js?v=12-23-1714';
+import { createRing } from './pages/ring.js?v=12-23-1715';
+import { HOME, GROUPS, PAGES } from './pages/index.js?v=12-23-1715';
 
 const app = document.getElementById('app');
 const views = {};
@@ -14,6 +14,7 @@ function open(id) {
 
 const ctx = {
   open,
+  checkUpdate,
   getLastKey: () => lastKey,
 };
 
@@ -55,17 +56,55 @@ addEventListener('keydown', (e) => {
 const RUNNING = new URL(import.meta.url).searchParams.get('v');
 const isMenu = () => current === 'ring' || current?.startsWith('g-');
 
+let checking = false;
+let reloading = false;
+
+// 버전에 연도가 없어 반년 이내의 순방향 변화만 새 배포로 봄 (12월 → 1월 포함)
+function versionTime(value) {
+  const match = /^(\d{2})-(\d{2})-([01]\d|2[0-3])([0-5]\d)$/.exec(value);
+  if (!match) return NaN;
+  const [, month, day, hour, minute] = match.map(Number);
+  const date = new Date(Date.UTC(2000, month - 1, day, hour, minute));
+  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return NaN;
+  return date.getTime();
+}
+
 async function checkUpdate() {
-  if (!RUNNING) return;
+  const page = views.update.ctrl;
+  if (checking || reloading) return;
+  if (!RUNNING) return page.render('개발 버전입니다');
+  checking = true;
+  page.render('확인 중…', '…', true);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 10000);
   try {
-    const res = await fetch('version.txt', { cache: 'no-store' });
-    if (!res.ok) return;
+    const res = await fetch('version.txt?t=' + Date.now(), {
+      cache: 'no-store', signal: controller.signal,
+    });
+    if (!res.ok) return page.render('서버 오류 · 다시 시도하세요');
     const next = (await res.text()).trim();
-    if (!/^[\w.-]{1,40}$/.test(next) || next === RUNNING) return;
-    // 같은 버전으로 이미 다시 불러왔는데도 옛 파일이면 반복하지 않음
-    if (new URLSearchParams(location.search).get('v') === next) return;
-    location.replace(`${location.pathname}?v=${encodeURIComponent(next)}${location.hash}`);
-  } catch { /* 오프라인이면 다음에 다시 */ }
+    const delta = versionTime(next) - versionTime(RUNNING);
+    if (!Number.isFinite(delta)) return page.render('잘못된 버전 응답');
+    if (next === RUNNING) return page.render('최신 버전입니다', next);
+    const year = 366 * 86400000;
+    if ((delta + year) % year >= year / 2) return page.render('이전 배포 버전입니다', next);
+    const requested = new URLSearchParams(location.search).get('v');
+    const advance = (versionTime(next) - versionTime(requested) + year) % year;
+    if (advance === 0 || advance >= year / 2) {
+      return page.render('적용 대기 중 · 잠시 후 다시 확인하세요', next);
+    }
+    page.render('새 버전 적용 중…', next, true);
+    reloading = true;
+    // 수동 확인 때는 두 버전을 읽을 시간을 줌. 그 사이 뒤로 가면 현재 화면을 유지
+    setTimeout(() => {
+      location.replace(location.pathname + '?v=' + next + location.hash);
+    }, current === 'update' ? 1200 : 0);
+  } catch {
+    page.render('네트워크 오류 · 다시 시도하세요');
+  } finally {
+    clearTimeout(timer);
+    checking = false;
+  }
 }
 
 checkUpdate();

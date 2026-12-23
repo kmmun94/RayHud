@@ -1,7 +1,7 @@
 // 입력 확인: 숫자 올리기, 고개 각도·원본 값 표시. 축·부호 설정은 고개 맞추기 화면
 
-import { head, HEAD_TEXT } from '../head.js?v=12-23-1714';
-import { el } from './dom.js?v=12-23-1714';
+import { head, HEAD_TEXT } from '../head.js?v=12-23-1715';
+import { el } from './dom.js?v=12-23-1715';
 
 export default {
   id: 'check',
