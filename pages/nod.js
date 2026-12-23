@@ -1,8 +1,8 @@
 // 고개 다이얼: 집어서 잡고 끄덕여 조절, 천천히 움직이면 정밀
 
-import { head, recenter } from '../head.js?v=12-23-1729';
-import { el } from './dom.js?v=12-23-1729';
-import { clamp, prismGain, pickGoal } from './dial.js?v=12-23-1729';
+import { head, startHead, recenter } from '../head.js?v=12-23-1730';
+import { el } from './dom.js?v=12-23-1730';
+import { clamp, prismGain, pickGoal } from './dial.js?v=12-23-1730';
 
 const NOD_PRISM = {
   slow: 1.5, // 도/초. 이보다 느리면 흔들림으로 보고 무시
@@ -30,6 +30,7 @@ export default {
       text: '잡기',
       on: {
         click: () => {
+          if (head.state === 'off') startHead(); // 처음 잡을 때 센서 켜기
           dial.held = !dial.held;
           if (dial.held) {
             tipEl.textContent = '고개를 끄덕여 조절. 천천히 움직이면 정밀';

@@ -27,16 +27,14 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
   font-size: 30px; transform: translate(-50%, -50%);
 }
 #g-check .slot { width: 154px; height: 94px; padding: 0 4px; font-size: 26px; }
-.ring-head { position: absolute; right: 12px; top: 12px; min-height: 60px; padding: 0 16px; font-size: 22px; }
 .ring-ver { position: absolute; right: 12px; bottom: 8px; font-size: 14px; color: #666; }
 .ring-name { position: absolute; left: 14px; top: 14px; font-size: 28px; font-weight: 700; color: #5ec8ff; }
 .ring-state { position: absolute; left: 0; right: 0; bottom: 8px; font-size: 20px; color: #aaa; }
-/* 고개 방향 표시 점. 밴드로 고른 동안은 흐리게 */
+/* 고개·손목 방향 표시 점 */
 .ring-dot {
   position: absolute; left: 50%; top: 50%; z-index: 1; width: 28px; height: 28px; margin: -14px 0 0 -14px;
   border: 3px solid #fff; border-radius: 50%; background: #5ec8ff; pointer-events: none;
 }
-.ring-dot.rest { opacity: 0.35; }
 
 /* 공간 카드 */
 .card {
@@ -128,6 +126,17 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
 .rhythm-note.is-hit { background: #7ae582; }
 .rhythm-note.is-miss { background: #803a34; }
 #rhythm-catch { position: absolute; left: 220px; top: 464px; width: 160px; height: 14px; border-radius: 7px; background: #fff; will-change: transform; }
+
+/* 고개 고르기 */
+.headpick-slot {
+  position: absolute; left: 215px; top: 218px; width: 170px; height: 104px; display: grid; place-items: center;
+  border: 2px solid #4b6a78; border-radius: 24px; background: #101a20; font-size: 30px; font-weight: 600;
+}
+.headpick-slot.is-goal { border-color: #ffb347; background: #ffb347; color: #1a1200; }
+.headpick-slot.is-pick { outline: 6px solid #5ec8ff; outline-offset: 2px; }
+#headpick-count { position: absolute; left: 14px; top: 14px; font-size: 22px; text-align: left; font-variant-numeric: tabular-nums; }
+#headpick-dot { top: 270px; }
+#headpick-tip { position: absolute; left: 12px; right: 12px; bottom: 16px; font-size: 22px; }
 
 /* 곁눈 신호 */
 #signal { width: 220px; height: 220px; flex: none; display: grid; place-items: center; font-size: 90px; font-weight: 700; }
