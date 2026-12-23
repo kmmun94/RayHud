@@ -13,53 +13,7 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<main id="ring">
-  <button class="slot" id="up" type="button" data-open="space">공간 카드</button>
-  <button class="slot" id="left" type="button" data-open="check">입력 확인</button>
-  <button class="slot" id="hub" type="button">고개로 고르기</button>
-  <button class="slot" id="right" type="button" data-open="nod">고개 다이얼</button>
-  <button class="slot" id="down" type="button" data-open="glance">곁눈 신호</button>
-  <p id="ring-state" role="status"></p>
-</main>
-
-<main id="space" hidden>
-  <section class="card" data-yaw="-22" data-pitch="0"><h2>날짜</h2><p id="date" class="big"></p><p id="weekday"></p></section>
-  <section class="card" data-yaw="0" data-pitch="0"><h2>공간 카드</h2><p>고개를 왼쪽, 오른쪽, 위로 돌리면 다른 카드가 보임</p></section>
-  <section class="card" data-yaw="22" data-pitch="0"><h2>시계</h2><p id="clock" class="big"></p></section>
-  <section class="card" data-yaw="0" data-pitch="20"><h2>위쪽 카드</h2><p>자주 안 보는 정보를 두는 자리</p></section>
-  <span id="more-left" class="more">◀</span>
-  <span id="more-right" class="more">▶</span>
-  <span id="more-up" class="more">▲</span>
-  <button id="space-center" type="button">정면 맞추기</button>
-</main>
-
-<main id="nod" class="stack" hidden>
-  <h1 id="dial-goal-text"></h1>
-  <div id="dial-value" class="huge"></div>
-  <div id="dial"><div id="dial-fill"></div><div id="dial-goal"></div></div>
-  <p id="nod-tip">집어서 잡고, 끄덕여 목표에 맞춘 뒤 다시 집기</p>
-  <button id="grab" type="button">잡기</button>
-</main>
-
-<main id="glance" class="stack" hidden>
-  <p id="glance-tip">앞을 보다가 아래가 보이면 집기
-파란색 · 동그라미 · "확인"
-
-주황색 · 네모 · "대기"는 무시. 약 1분</p>
-  <div id="signal"></div>
-  <button id="glance-start" type="button">시작</button>
-</main>
-
-<main id="check" class="stack" hidden>
-  <h1>입력 확인</h1>
-  <div id="count" class="huge" role="status"></div>
-  <div class="buttons">
-    <button id="minus" type="button">−1</button>
-    <button id="plus" type="button">+1</button>
-    <button id="flip" type="button">상하 반전</button>
-  </div>
-  <p id="info"></p>
-</main>
+<div id="app"></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

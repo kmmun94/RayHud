@@ -1,0 +1,21 @@
+// CSP 안전 DOM 생성 도우미 (인라인 스타일·innerHTML 미사용)
+
+export function el(tag, attrs = null, ...children) {
+  const node = document.createElement(tag);
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === undefined || v === null || v === false) continue;
+      if (k === 'className') node.className = v;
+      else if (k === 'text') node.textContent = v;
+      else if (k === 'dataset') Object.assign(node.dataset, v);
+      else if (k === 'on') {
+        for (const [ev, fn] of Object.entries(v)) node.addEventListener(ev, fn);
+      } else if (v === true) node.setAttribute(k, '');
+      else node.setAttribute(k, String(v));
+    }
+  }
+  for (const child of children) {
+    if (child !== null && child !== undefined && child !== false) node.append(child);
+  }
+  return node;
+}

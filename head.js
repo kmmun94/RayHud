@@ -31,6 +31,13 @@ let flip = false;
 try { flip = localStorage.getItem(FLIP_KEY) === '1'; } catch { /* 저장소를 못 쓰면 기본값 */ }
 
 export const head = { state: 'off', yaw: 0, pitch: 0 };
+export const HEAD_TEXT = {
+  off: '고개 조작 꺼짐',
+  wait: '센서 기다리는 중',
+  on: '고개 조작 켜짐',
+  denied: '센서 권한 없음',
+  none: '센서 값 없음',
+};
 
 // 기기 좌표를 세계 좌표(z가 위)로 바꾸는 행렬의 y열·z열. W3C DeviceOrientation 정의
 function columns(e) {
