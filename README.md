@@ -32,6 +32,7 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | 누르기 | 검지 집기 | Enter |
 | 고개로 고르기 | 가운데 버튼을 눌러 켠 뒤 고개 돌리기 | 방향키로 대신 |
 | 3DoF 모의 입력 | 실제 머리·손목 센서 사용 | `WASD`(머리), `IJKL`·`U`/`O`(손목), `R`(0점), 또는 `모의 입력` 버튼 |
+| 카드 옮기기 | 집은 채 손이나 고개를 움직이고 떼기, 또는 짧게 집어 들고 고개로 옮긴 뒤 다시 집기 | 마우스 끌기, 또는 Enter와 방향키 |
 | 뒤로 | 중지 집기 | 브라우저 뒤로 가기 |
 
 ## 구성
@@ -43,12 +44,12 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | `app.js` | 해시 라우터, 프레임 루프, 키 입력 분배 |
 | `head.js` | 공용 고개 방향(IMU) 모듈 |
 | `wrist.js` | 공용 손목 뉴럴 밴드(3DoF) 모듈 |
-| `pages/index.js` | 허브(링 메뉴)에 노출되는 페이지 레지스트리 |
+| `pages/index.js` | 시작 화면과 묶음(데모·조작·점검)의 화면 목록 |
 | `pages/dom.js` | CSP 안전 DOM 생성 도우미 |
 | `pages/dial.js` | 고개·손목 다이얼 공용 PRISM 계산 |
-| `pages/ring.js` | 홈 허브(등록 페이지를 방사형 슬롯으로 자동 배치) |
+| `pages/ring.js` | 시작 화면과 묶음 화면의 링 메뉴 |
 | `pages/apps.js` | 웹앱 모음(추천 HTTPS 웹앱 분류·선택 후 바로 실행) |
-| `pages/space.js` | 공간 카드 |
+| `pages/space.js` | 공간 카드(끌어서 주변에 고정) |
 | `pages/nod.js` | 고개 다이얼 |
 | `pages/glance.js` | 곁눈 신호 |
 | `pages/dof.js` | 머리·손목 3DoF 시험 |
@@ -60,9 +61,7 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 ### 새 페이지 추가
 
 1. `pages/<이름>.js`에 `{ id, title, className?, mount(root, ctx) }` 형태로 페이지 모듈 작성 (`mount`는 `{ enter, frame, key, leave }` 반환).
-2. `pages/index.js`의 `PAGES` 배열에 해당 모듈을 등록.
-
-허브 링 메뉴는 등록된 페이지를 자동으로 배치하며, 6개를 넘으면 다음 페이지 버튼으로 나눠 표시.
+2. `pages/index.js`의 `GROUPS`에서 알맞은 묶음의 `pages`에 추가. 시작 화면에는 직접 추가하지 않음.
 
 `main` 브랜치에 푸시하면 GitHub Pages로 자동 배포.
 
