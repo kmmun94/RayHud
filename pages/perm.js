@@ -1,0 +1,296 @@
+// 위치·마이크·카메라 실기 권한 시험 (버튼을 눌렀을 때만 요청)
+
+import { el } from './dom.js';
+
+const GEO_TIMEOUT_MS = 10000;
+const GEO_CODES = {
+  1: 'PERMISSION_DENIED',
+  2: 'POSITION_UNAVAILABLE',
+  3: 'TIMEOUT',
+};
+
+function fmtTime(ms) {
+  return new Date(ms || Date.now()).toLocaleTimeString('ko-KR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  });
+}
+
+function fmtError(err, fallback) {
+  const name = err?.name || 'Error';
+  const msg = err?.message || fallback;
+  return `${name}: ${msg}`;
+}
+
+export default {
+  id: 'perm',
+  title: '권한 시험',
+  className: 'perm-page',
+  mount(root) {
+    let sessionToken = 0;
+    let micStream = null;
+    let camStream = null;
+    let audioCtx = null;
+    let analyser = null;
+    let samples = null;
+    let camLabel = '';
+
+    const badgeEl = el('span', { id: 'perm-badge', className: 'dof-badge', text: '대기' });
+
+    // 카메라 미리보기
+    const videoEl = el('video', { id: 'perm-video', playsinline: true, muted: true, autoplay: true });
+    const camEmptyEl = el('p', { id: 'perm-cam-empty', className: 'perm-cam-empty', text: '카메라 버튼을 눌러 확인' });
+    const camStateEl = el('p', { id: 'perm-cam-state', className: 'perm-sub', text: '대기' });
+    const camBox = el('section', { className: 'perm-cam-box' },
+      el('div', { className: 'perm-video-wrap' }, videoEl, camEmptyEl),
+      el('div', { className: 'perm-cam-foot' },
+        el('span', { className: 'perm-tag perm-tag-cam', text: '카메라' }),
+        camStateEl,
+      ),
+    );
+
+    // 위치 결과 카드
+    const geoStateEl = el('p', { id: 'perm-geo-state', className: 'perm-val', text: '위치 버튼을 눌러 확인' });
+    const geoCard = el('section', { className: 'perm-card perm-card-geo' },
+      el('span', { className: 'perm-tag perm-tag-geo', text: '위치' }),
+      geoStateEl,
+    );
+
+    // 마이크 결과 + 실시간 레벨 카드
+    const micStateEl = el('p', { id: 'perm-mic-state', className: 'perm-val', text: '마이크 버튼을 눌러 확인' });
+    const micPctEl = el('span', { id: 'perm-mic-pct', className: 'perm-pct', text: '0%' });
+    const micFillEl = el('div', { id: 'perm-mic-fill', className: 'perm-mic-fill' });
+    const micCard = el('section', { className: 'perm-card perm-card-mic' },
+      el('div', { className: 'perm-mic-top' },
+        el('span', { className: 'perm-tag perm-tag-mic', text: '마이크' }),
+        micStateEl,
+        micPctEl,
+      ),
+      el('div', { className: 'perm-mic-bar' }, micFillEl),
+    );
+
+    function setTone(node, tone) {
+      node.classList.toggle('is-ok', tone === 'ok');
+      node.classList.toggle('is-err', tone === 'err');
+    }
+
+    function updateBadge() {
+      const active = [];
+      if (micStream) active.push('마이크');
+      if (camStream) active.push('카메라');
+      badgeEl.textContent = active.length ? `${active.join(' · ')} 켜짐` : '대기';
+    }
+
+    function stopMic() {
+      if (micStream) {
+        for (const t of micStream.getTracks()) {
+          try { t.stop(); } catch { /* 이미 정지된 트랙 무시 */ }
+        }
+        micStream = null;
+      }
+      if (audioCtx) {
+        try { audioCtx.close(); } catch { /* 이미 닫힌 컨텍스트 무시 */ }
+        audioCtx = null;
+      }
+      analyser = null;
+      samples = null;
+      micFillEl.style.transform = 'scaleX(0)';
+      micPctEl.textContent = '0%';
+      updateBadge();
+    }
+
+    function stopCam() {
+      if (camStream) {
+        for (const t of camStream.getTracks()) {
+          try { t.stop(); } catch { /* 이미 정지된 트랙 무시 */ }
+        }
+        camStream = null;
+      }
+      camLabel = '';
+      try { videoEl.pause(); } catch { /* 무시 */ }
+      videoEl.srcObject = null;
+      camEmptyEl.hidden = false;
+      updateBadge();
+    }
+
+    function stopAll({ markStopped = false } = {}) {
+      sessionToken++;
+      const hadMic = Boolean(micStream);
+      const hadCam = Boolean(camStream);
+      stopMic();
+      stopCam();
+      if (markStopped) {
+        if (hadMic) {
+          micStateEl.textContent = '중지됨';
+          setTone(micStateEl, null);
+        }
+        if (hadCam) {
+          camStateEl.textContent = '중지됨';
+          setTone(camStateEl, null);
+        }
+      }
+    }
+
+    function requestGeo() {
+      if (!('geolocation' in navigator) || typeof navigator.geolocation?.getCurrentPosition !== 'function') {
+        geoStateEl.textContent = '지원 안 함 (geolocation 없음)';
+        setTone(geoStateEl, 'err');
+        return;
+      }
+      const token = sessionToken;
+      geoStateEl.textContent = '위치 요청 중…';
+      setTone(geoStateEl, null);
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          if (token !== sessionToken) return;
+          const lat = pos.coords.latitude.toFixed(4);
+          const lon = pos.coords.longitude.toFixed(4);
+          const acc = Math.round(pos.coords.accuracy);
+          geoStateEl.textContent = `${lat}, ${lon} · ±${acc}m (${fmtTime(pos.timestamp)})`;
+          setTone(geoStateEl, 'ok');
+        },
+        (err) => {
+          if (token !== sessionToken) return;
+          const codeName = GEO_CODES[err?.code] || 'ERROR';
+          const codeNum = err?.code ?? '-';
+          geoStateEl.textContent = `${codeName}(${codeNum}): ${err?.message || '위치 확인 실패'}`;
+          setTone(geoStateEl, 'err');
+        },
+        { timeout: GEO_TIMEOUT_MS, maximumAge: 0 },
+      );
+    }
+
+    async function requestMic() {
+      stopMic();
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        micStateEl.textContent = '지원 안 함 (mediaDevices 없음)';
+        setTone(micStateEl, 'err');
+        return;
+      }
+      const token = sessionToken;
+      micStateEl.textContent = '마이크 요청 중…';
+      setTone(micStateEl, null);
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (token !== sessionToken) {
+          for (const t of stream.getTracks()) try { t.stop(); } catch {}
+          return;
+        }
+        micStream = stream;
+        const track = stream.getAudioTracks()[0];
+        const label = track?.label || '기본 마이크';
+        micStateEl.textContent = label;
+        setTone(micStateEl, 'ok');
+
+        const AudioCtor = window.AudioContext || window.webkitAudioContext;
+        if (typeof AudioCtor === 'function') {
+          try {
+            audioCtx = new AudioCtor();
+            if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+            const src = audioCtx.createMediaStreamSource(stream);
+            analyser = audioCtx.createAnalyser();
+            analyser.fftSize = 256;
+            samples = new Uint8Array(analyser.fftSize);
+            src.connect(analyser);
+          } catch {
+            // 오디오 분석 초기화 실패 시에도 스트림 상태는 유지
+          }
+        }
+        updateBadge();
+      } catch (err) {
+        if (token !== sessionToken) return;
+        micStateEl.textContent = fmtError(err, '마이크 열기 실패');
+        setTone(micStateEl, 'err');
+      }
+    }
+
+    async function requestCam() {
+      stopCam();
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        camStateEl.textContent = '지원 안 함 (mediaDevices 없음)';
+        setTone(camStateEl, 'err');
+        return;
+      }
+      const token = sessionToken;
+      camStateEl.textContent = '카메라 요청 중…';
+      setTone(camStateEl, null);
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        if (token !== sessionToken) {
+          for (const t of stream.getTracks()) try { t.stop(); } catch {}
+          return;
+        }
+        camStream = stream;
+        const track = stream.getVideoTracks()[0];
+        camLabel = track?.label || '기본 카메라';
+        videoEl.srcObject = stream;
+        camEmptyEl.hidden = true;
+        videoEl.play?.().catch(() => {});
+        camStateEl.textContent = camLabel;
+        setTone(camStateEl, 'ok');
+        updateBadge();
+      } catch (err) {
+        if (token !== sessionToken) return;
+        camEmptyEl.hidden = false;
+        camStateEl.textContent = fmtError(err, '카메라 열기 실패');
+        setTone(camStateEl, 'err');
+      }
+    }
+
+    const geoBtn = el('button', { id: 'perm-geo', type: 'button', text: '위치', on: { click: requestGeo } });
+    const micBtn = el('button', { id: 'perm-mic', type: 'button', text: '마이크', on: { click: requestMic } });
+    const camBtn = el('button', { id: 'perm-cam', type: 'button', text: '카메라', on: { click: requestCam } });
+    const stopBtn = el('button', {
+      id: 'perm-stop',
+      type: 'button',
+      text: '중지',
+      on: { click: () => stopAll({ markStopped: true }) },
+    });
+
+    root.append(
+      el('header', { className: 'dof-head' }, el('h1', { text: '권한 시험' }), badgeEl),
+      camBox,
+      geoCard,
+      micCard,
+      el('div', { className: 'buttons perm-actions' }, geoBtn, micBtn, camBtn, stopBtn),
+    );
+
+    addEventListener('pagehide', () => stopAll());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopAll();
+    });
+
+    return {
+      enter() {
+        geoBtn.focus();
+      },
+      leave() {
+        stopAll();
+      },
+      frame() {
+        if (analyser && samples) {
+          analyser.getByteTimeDomainData(samples);
+          let sum = 0;
+          for (let i = 0; i < samples.length; i++) {
+            const d = (samples[i] - 128) / 128;
+            sum += d * d;
+          }
+          const rms = Math.sqrt(sum / samples.length);
+          const norm = Math.min(1, rms * 3.5);
+          micFillEl.style.transform = `scaleX(${norm.toFixed(3)})`;
+          micPctEl.textContent = `${Math.round(norm * 100)}%`;
+        }
+
+        if (camStream) {
+          const track = camStream.getVideoTracks()[0];
+          const s = track?.getSettings?.() || {};
+          const w = videoEl.videoWidth || s.width || 0;
+          const h = videoEl.videoHeight || s.height || 0;
+          camStateEl.textContent = w && h ? `${w}×${h} · ${camLabel}` : camLabel;
+        }
+      },
+    };
+  },
+};

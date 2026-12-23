@@ -5,6 +5,7 @@ import space from './space.js';
 import nod from './nod.js';
 import glance from './glance.js';
 import dof from './dof.js';
+import perm from './perm.js';
 import check from './check.js';
 
 export const PAGES = [
@@ -12,5 +13,6 @@ export const PAGES = [
   nod,
   glance,
   dof,
+  perm,
   check,
 ];

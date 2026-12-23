@@ -121,3 +121,50 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
 }
 .dof-actions button { min-height: 68px; font-size: 26px; }
 .dof-hint { font-size: 18px; color: #9bb; line-height: 1.2; }
+
+/* 권한 시험 (위치·마이크·카메라) */
+.perm-page { display: flex; flex-direction: column; gap: 10px; padding: 14px 20px; }
+.perm-cam-box {
+  flex: 1; min-height: 200px; display: flex; flex-direction: column;
+  border: 2px solid #355060; border-radius: 18px; background: #091015; overflow: hidden;
+}
+.perm-video-wrap {
+  position: relative; flex: 1; min-height: 150px; background: #000;
+  display: grid; place-items: center; overflow: hidden;
+}
+#perm-video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.perm-cam-empty { position: absolute; font-size: 20px; color: #8aa; }
+.perm-cam-foot {
+  display: flex; align-items: center; gap: 10px; padding: 8px 12px;
+  border-top: 1px solid #223540; background: #0d151b;
+}
+.perm-card {
+  padding: 10px 14px; border-radius: 16px; border: 2px solid #333; background: #0f1418;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.perm-card-geo { border-color: #2d5a70; }
+.perm-card-mic { border-color: #6e5224; }
+.perm-mic-top { display: flex; align-items: center; gap: 10px; }
+.perm-tag { font-size: 18px; font-weight: 700; flex: none; }
+.perm-tag-cam { color: #5ec8ff; }
+.perm-tag-geo { color: #7ae582; }
+.perm-tag-mic { color: #ffb347; }
+.perm-sub, .perm-val {
+  flex: 1; font-size: 19px; line-height: 1.25; color: #ddd; text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.perm-val { font-size: 20px; }
+.perm-sub.is-ok, .perm-val.is-ok { color: #9df7a4; }
+.perm-sub.is-err, .perm-val.is-err { color: #ff8a7a; }
+.perm-pct {
+  flex: none; min-width: 52px; font-size: 19px; font-weight: 700;
+  color: #ffb347; text-align: right; font-variant-numeric: tabular-nums;
+}
+.perm-mic-bar { width: 100%; height: 14px; border-radius: 7px; background: #262626; overflow: hidden; }
+.perm-mic-fill {
+  width: 100%; height: 100%; border-radius: 7px; background: #ffb347;
+  transform-origin: left; transform: scaleX(0); will-change: transform;
+}
+.perm-actions { gap: 10px; }
+.perm-actions button { min-height: 72px; font-size: 24px; padding: 0 6px; border-radius: 18px; }
