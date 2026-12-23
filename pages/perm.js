@@ -22,8 +22,8 @@ function fmtTime(ms) {
 // 오류 이름별 뜻과 할 일. 메타 문서의 권한·개발자 모드 조건 기준
 const ERROR_HINTS = {
   NotAllowedError: '권한 거부. 안경 앱 메뉴 Permissions에서 허용',
-  NotFoundError: '장치 없음으로 막힘. 메타 개발자 인증·개발자 모드 필요',
-  NotReadableError: '장치를 다른 앱이 쓰는 중이거나 열 수 없음',
+  NotFoundError: '안경이 이 앱에 장치를 열어 주지 않음. 메타 본인 인증·시험 계정·개발자 모드 필요',
+  NotReadableError: '다른 촬영·통화가 쓰는 중. 끝낸 뒤 다시',
   SecurityError: '보안 정책으로 막힘. HTTPS·권한 확인',
   AbortError: '요청이 중간에 끊김. 다시 시도',
   OverconstrainedError: '요청한 해상도·장치 조건을 맞출 수 없음',
@@ -37,6 +37,22 @@ function fmtError(err, fallback) {
   const msg = err?.message || fallback;
   const hint = ERROR_HINTS[name];
   return hint ? `${name}: ${msg}\n→ ${hint}` : `${name}: ${msg}`;
+}
+
+// 허용 상태와 앱에 보이는 장치 수. 권한을 허용했는데 장치가 0개면 개발자 모드 조건에 걸린 것으로 봄
+async function deviceFacts(name, kind) {
+  let allowed = '확인 못 함';
+  let count = '?';
+  try {
+    const { state } = await navigator.permissions.query({ name });
+    allowed = { granted: '허용', denied: '거부', prompt: '아직 안 물음' }[state] ?? state;
+  } catch { /* 이 이름을 모르는 브라우저 */ }
+  try {
+    count = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === kind).length;
+  } catch { /* 목록을 못 읽음 */ }
+  const facts = `권한 ${allowed} · 장치 ${count}개`;
+  log('권한', `${kind === 'videoinput' ? '카메라' : '마이크'} ${facts}`);
+  return facts;
 }
 
 export default {
@@ -221,8 +237,9 @@ export default {
         }
         updateBadge();
       } catch (err) {
+        const facts = await deviceFacts('microphone', 'audioinput');
         if (token !== sessionToken) return;
-        micStateEl.textContent = fmtError(err, '마이크 열기 실패');
+        micStateEl.textContent = `${fmtError(err, '마이크 열기 실패')}\n${facts}`;
         setTone(micStateEl, 'err');
       }
     }
@@ -253,9 +270,10 @@ export default {
         setTone(camStateEl, 'ok');
         updateBadge();
       } catch (err) {
+        const facts = await deviceFacts('camera', 'videoinput');
         if (token !== sessionToken) return;
         camEmptyEl.hidden = false;
-        camStateEl.textContent = fmtError(err, '카메라 열기 실패');
+        camStateEl.textContent = `${fmtError(err, '카메라 열기 실패')}\n${facts}`;
         setTone(camStateEl, 'err');
       }
     }

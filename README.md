@@ -20,9 +20,9 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 |---|---|---|
 | 고개·손목 센서 | 센서 권한 | 사용 중 |
 | 위치 | 위치 권한, 휴대폰 GPS 연결 | 권한 시험(`#perm`)에서 실기 확인용 |
-| 카메라·마이크 | 권한, 메타 개발자 인증, 개발자 모드. 주소만 추가한 앱은 `NotFoundError`로 차단될 수 있음 | 권한 시험(`#perm`)에서 실기 확인용 |
+| 카메라·마이크 | 권한, 메타 개발자 계정의 본인(또는 사업자) 인증, 시험 계정 지정, 개발자 모드. 하나라도 없으면 권한을 허용해도 `NotFoundError` | 권한 시험(`#perm`)에서 실기 확인용 |
 
-근거: 메타 문서의 [센서·위치](https://wearables.developer.meta.com/docs/develop/webapps/build/sensors-and-location/), [카메라·마이크](https://wearables.developer.meta.com/docs/develop/webapps/build/camera-and-mic/). `권한 시험` 화면에서 버튼을 눌러 직접 요청했을 때만 호출.
+근거: 메타 문서의 [센서·위치](https://wearables.developer.meta.com/docs/develop/webapps/build/sensors-and-location/), [카메라·마이크](https://wearables.developer.meta.com/docs/develop/webapps/build/camera-and-mic/), [인증](https://wearables.developer.meta.com/docs/develop/verification/). `권한 시험` 화면에서 버튼을 눌러 직접 요청했을 때만 호출.
 
 ## 조작
 
