@@ -1,4 +1,4 @@
-import { el } from './dom.js?v=12-23-1730';
+import { el } from './dom.js?v=12-23-1741';
 
 export default {
   id: 'update',

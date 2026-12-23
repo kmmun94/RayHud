@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<!-- RayHud 본체와 분리된 연결 시험 페이지. 외부 접속은 공개 시험 브로커 주소 하나만 허용 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src wss://broker.emqx.io:8084/mqtt; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="application-name" content="RayHud 연결 시험">
+<meta name="mrbd-web-app-capable" content="yes">
+<title>RayHud 연결 시험</title>
+<link rel="stylesheet" href="style.css?v=12-23-1741">
+<link rel="stylesheet" href="conn-test.css?v=12-23-1741">
+</head>
+<body>
+<main id="start" class="stack">
+  <h1>연결 시험</h1>
+  <p>안경과 휴대폰을 공개 시험 서버로 연결
+시험용 숫자만 보냄</p>
+  <button id="as-glasses" type="button">안경 · 코드 만들기</button>
+  <button id="as-phone" type="button">휴대폰 · 코드 입력</button>
+</main>
+<main id="join" class="stack" hidden>
+  <h1>안경에 나온 숫자 6자리</h1>
+  <input id="code-in" type="text" inputmode="numeric" maxlength="6" autocomplete="off" aria-label="코드 6자리">
+  <button id="join-go" type="button">연결</button>
+  <p id="join-msg" role="status"></p>
+</main>
+<main id="run" hidden>
+  <header><h1 id="role"></h1><strong id="code"></strong></header>
+  <dl>
+    <div><dt>웹소켓</dt><dd id="r-ws"></dd></div>
+    <div><dt>MQTT</dt><dd id="r-mqtt"></dd></div>
+    <div><dt>상대</dt><dd id="r-peer"></dd></div>
+    <div><dt>보냄</dt><dd id="r-sent"></dd></div>
+    <div><dt>받음</dt><dd id="r-got"></dd></div>
+    <div><dt>왕복</dt><dd id="r-rtt"></dd></div>
+  </dl>
+  <div class="buttons">
+    <button type="button" data-send="1">1</button>
+    <button type="button" data-send="2">2</button>
+    <button type="button" data-send="3">3</button>
+  </div>
+  <button id="again" type="button">다시 연결</button>
+</main>
+<script type="module" src="conn-test.js?v=12-23-1741"></script>
+</body>
+</html>

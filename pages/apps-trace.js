@@ -1,7 +1,7 @@
 // 웹앱 모음 링크 진단: 누름이 어디까지 들어왔는지 기록 화면에 남김.
 // 듣기만 하고 입력·초점·이동은 바꾸지 않음. 외부 전송 없음, 주소 대신 앱 id만 기록
 
-import { log, logItems } from '../log.js?v=12-23-1730';
+import { log, logItems } from '../log.js?v=12-23-1741';
 
 const KIND = '링크';
 export const VERDICT = '링크판정';

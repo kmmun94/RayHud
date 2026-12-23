@@ -2,7 +2,7 @@
 // 끌기를 켠 안경(body의 touch-action: none)에서는 집기가 포인터로 들어와 화면 한 점을 누름.
 // 그래서 가운데에는 버튼을 두지 않고, 버튼이 아닌 곳을 누르면 초점이 있는 항목을 누른 것으로 처리
 
-import { el } from './dom.js?v=12-23-1730';
+import { el } from './dom.js?v=12-23-1741';
 
 const RADIUS = 200;     // 가운데에서 항목까지의 거리(px)
 const VERSION = new URL(import.meta.url).searchParams.get('v') || '개발'; // 안경이 새 버전을 받았는지 확인용

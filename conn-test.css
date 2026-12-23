@@ -1,0 +1,20 @@
+/* 연결 시험 페이지 전용. 공통 모양은 style.css */
+#start button, #join button, #again { width: 100%; }
+#code-in {
+  width: 100%; padding: 12px; border: 3px solid #5ec8ff; border-radius: 20px;
+  background: #111; color: #fff; font: inherit; font-size: 56px; font-weight: 700; text-align: center;
+}
+#run { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; }
+#run header { display: flex; align-items: center; justify-content: space-between; }
+#run h1 { font-size: 26px; }
+#code { font-size: 44px; line-height: 1; color: #5ec8ff; font-variant-numeric: tabular-nums; }
+#run dl { flex: 1; min-height: 0; margin: 0; display: flex; flex-direction: column; justify-content: space-evenly; }
+#run dl div { display: flex; gap: 12px; align-items: baseline; }
+#run dt { flex: none; width: 90px; font-size: 22px; color: #9bb; }
+#run dd { margin: 0; font-size: 28px; font-weight: 700; color: #888; }
+#run dd.ok { color: #7ae582; }
+#run dd.bad { color: #ff8a7a; }
+#run dd.wait { color: #ffd479; }
+#run button { min-height: 72px; }
+#run button:disabled { opacity: 0.35; }
+#again { min-height: 60px; font-size: 24px; }
