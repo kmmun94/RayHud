@@ -104,6 +104,7 @@ function toggleNextCheck(list) {
 export default {
   id: 'presets',
   title: '월드 프리셋',
+  head: true,
   className: 'presets-page',
   mount(root) {
     const saved = loadStore();

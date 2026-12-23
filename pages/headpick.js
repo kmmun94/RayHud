@@ -19,6 +19,7 @@ const SLOTS = [
 export default {
   id: 'headpick',
   title: '고개 고르기',
+  head: true,
   className: 'headpick-page',
   mount(root) {
     let pick = 0;

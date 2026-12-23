@@ -15,6 +15,7 @@ function fmtDeg(v) {
 export default {
   id: 'dof',
   title: '3DoF 시험',
+  head: true,
   className: 'dof-page',
   mount(root) {
     const sim = {

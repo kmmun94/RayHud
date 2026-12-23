@@ -13,6 +13,7 @@ const NOD_PRISM = {
 export default {
   id: 'nod',
   title: '고개 다이얼',
+  head: true,
   className: 'stack',
   mount(root) {
     const dial = { value: 50, goal: 73, held: false, pitch: 0, at: 0 };

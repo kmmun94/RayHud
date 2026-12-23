@@ -40,6 +40,12 @@ let axesPicked = false; // 축은 처음 정면 맞추기 때 한 번만 고름.
 let useSensor = true; // 쿼터니언 센서(자기장·오일러 특이점 없음) 우선, 안 되면 기기 방향 이벤트
 let sensor = null;
 let loggedEvent = false;
+const GRACE_MS = 20000; // 고개를 쓰는 화면에서 나온 뒤 센서를 켜 두는 시간. 메뉴를 거쳐 바로 돌아오면 기준 방향 유지
+let allowed = false;    // 버튼 등으로 한 번 켠 뒤. 다음부터는 화면에 들어오면 저절로 켜짐
+let inUse = false;      // 지금 화면이 고개를 쓰는지
+let graceTimer = 0;
+let waitTimer = 0;
+let running = false;
 try {
   flip = localStorage.getItem(FLIP_KEY) === '1';
   swap = localStorage.getItem(SWAP_KEY) === '1';
@@ -163,9 +169,8 @@ export function swapAxis() {
 export function swapSource() {
   useSensor = !useSensor;
   try { localStorage.setItem(SOURCE_KEY, useSensor ? 'sensor' : 'event'); } catch { /* 이번 실행에만 적용 */ }
-  stopSources();
-  head.state = 'off';
-  zero = null;
+  close();
+  forget();
   axesPicked = false;
   return startHead();
 }
@@ -186,9 +191,11 @@ function startEvent() {
 // 밴드용 sensorId 없이 만들면 안경 자체 방향(메타 손목 문서). 지자기를 쓰지 않는 상대 방향
 function startSensor() {
   try {
-    sensor = new window.RelativeOrientationSensor({ frequency: 60 });
+    const mine = new window.RelativeOrientationSensor({ frequency: 60 });
+    sensor = mine;
     sensor.addEventListener('reading', onQuaternion);
     sensor.addEventListener('error', (e) => {
+      if (mine !== sensor) return; // 이미 끈 센서의 늦은 오류
       log('머리', `쿼터니언 센서 오류 ${e.error?.name || ''} · 기기 방향 이벤트로 전환`);
       stopSources();
       startEvent();
@@ -217,23 +224,72 @@ export function flipPitch() {
   recenter();
 }
 
+// 센서 켜기. 고개를 쓰는 화면이거나 유예 중이고 화면이 보일 때만
+function open() {
+  if (running || !allowed || !(inUse || graceTimer) || document.hidden) return;
+  running = true;
+  const canSensor = useSensor && typeof window.RelativeOrientationSensor === 'function';
+  if (!(canSensor && startSensor())) startEvent();
+  if (head.state !== 'wait') return;
+  waitTimer = setTimeout(() => {
+    if (head.state === 'wait') head.state = 'none';
+    log('머리', `${head.source} · 3초 뒤 ${HEAD_TEXT[head.state]} · 이벤트 ${head.events}`);
+  }, 3000);
+}
+
+function close() {
+  running = false;
+  clearTimeout(waitTimer);
+  stopSources();
+}
+
+// 상대 방향 센서는 껐다 켜면 0도가 달라질 수 있음. 기준을 버려 고정한 방향도 다시 잡게 함
+function forget() {
+  head.state = 'off';
+  raw = null;
+  zero = null;
+  head.yaw = head.pitch = head.fastYaw = head.fastPitch = 0;
+  head.frameId++;
+}
+
+// 화면이 바뀔 때마다 app.js가 호출. 고개를 쓰는 화면이면 켜고, 아니면 유예 뒤 끔
+export function useHead(on) {
+  inUse = on;
+  if (on) {
+    clearTimeout(graceTimer);
+    graceTimer = 0;
+    if (allowed && head.state === 'off') head.state = 'wait';
+    open();
+  } else if (allowed && !graceTimer && head.state !== 'off') {
+    graceTimer = setTimeout(() => {
+      graceTimer = 0;
+      close();
+      forget();
+    }, GRACE_MS);
+  }
+}
+
 // 버튼을 누른 순간에 호출. 권한 요청에 사용자 동작이 필요한 브라우저 대응
 export async function startHead() {
   if (head.state === 'on') return recenter();
   if (!('DeviceOrientationEvent' in window) && typeof window.RelativeOrientationSensor !== 'function') return void (head.state = 'none');
-  try {
-    const ask = window.DeviceOrientationEvent?.requestPermission;
-    if (ask && (await ask.call(DeviceOrientationEvent)) !== 'granted') { log('머리', '권한 거부'); return void (head.state = 'denied'); }
-  } catch (err) {
-    log('머리', `권한 오류 ${err?.name || ''}`);
-    return void (head.state = 'denied');
+  if (!allowed) {
+    try {
+      const ask = window.DeviceOrientationEvent?.requestPermission;
+      if (ask && (await ask.call(DeviceOrientationEvent)) !== 'granted') { log('머리', '권한 거부'); return void (head.state = 'denied'); }
+    } catch (err) {
+      log('머리', `권한 오류 ${err?.name || ''}`);
+      return void (head.state = 'denied');
+    }
+    allowed = true;
   }
+  if (!inUse) return; // 권한을 묻는 동안 다른 화면으로 나감. 고개를 쓰는 화면에 들어오면 켜짐
+  close();
   head.state = 'wait';
-  const canSensor = useSensor && typeof window.RelativeOrientationSensor === 'function';
-  if (!(canSensor && startSensor())) startEvent();
-  log('머리', `센서 요청 · ${head.source}`);
-  setTimeout(() => {
-    if (head.state === 'wait') head.state = 'none';
-    log('머리', `3초 뒤 ${HEAD_TEXT[head.state]} · 이벤트 ${head.events}`);
-  }, 3000);
+  open();
 }
+
+// 화면이 숨겨지면 바로 끔. 브라우저도 숨긴 화면의 센서를 멈추므로 기준 방향은 전과 같이 그대로 둠
+addEventListener('pagehide', close);
+addEventListener('pageshow', open);
+document.addEventListener('visibilitychange', () => { if (document.hidden) close(); else open(); });

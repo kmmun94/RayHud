@@ -18,6 +18,7 @@ const STEPS = [
 export default {
   id: 'calib',
   title: '센서 맞추기',
+  head: true,
   className: 'stack',
   mount(root, ctx) {
     let step = 0;

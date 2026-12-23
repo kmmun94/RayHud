@@ -40,6 +40,7 @@ function rectOf(a, b) {
 export default {
   id: 'cover',
   title: '광고 가리기',
+  head: true,
   className: 'cover-page',
   mount(root) {
     const view = createView();
@@ -197,7 +198,7 @@ export default {
         const base = poster ?? corner;
         if (base && base.frame !== view.frame) {
           before = null;
-          aim('머리 센서 설정이 바뀜. 처음부터 다시');
+          aim('머리 센서 기준이 바뀜. 처음부터 다시');
         }
 
         const aiming = mode === 'first' || mode === 'second';
