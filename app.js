@@ -14,6 +14,7 @@ const app = document.getElementById('app');
 const views = {};
 let current = null; // 보이는 화면
 let wanted = null;  // 주소가 가리키는 화면. 불러오는 동안에는 current와 다름
+let turn = 0;       // 화면을 바꿀 때마다 증가. 늦게 끝난 불러오기가 지금 화면을 덮지 않게 함
 let lastKey = '없음';
 
 function open(id) {
@@ -57,13 +58,14 @@ async function show() {
   const name = pages.has(raw) ? raw : 'ring';
   if (name === wanted) return;
   wanted = name;
+  const mine = ++turn;
   if (!views[name] && pages.get(name).mount) mount(name, pages.get(name));
   if (!views[name]) {
-    const slow = setTimeout(() => showLoading('불러오는 중…'), SLOW_MS);
+    const slow = setTimeout(() => { if (mine === turn) showLoading('불러오는 중…'); }, SLOW_MS);
     let error = null;
     try { await load(name); } catch (err) { error = err; }
     clearTimeout(slow);
-    if (wanted !== name) return; // 그 사이 뒤로 가거나 다른 화면을 엶
+    if (mine !== turn) return; // 그 사이 뒤로 가거나 다른 화면을 엶
     if (error) return failLoading(name, error);
   }
   enter(name);
@@ -104,15 +106,16 @@ function failLoading(name, err) {
 // 먼저 파일을 캐시 없이 받아, 연결이 없을 때 앱이 닫히거나 섞인 파일을 다시 쓰지 않게 함
 async function retryLoading() {
   const id = wanted;
+  const mine = turn;
   showLoading('다시 받는 중…');
   const files = performance.getEntriesByType('resource').map((e) => e.name).filter((url) => /\.js(\?|$)/.test(url));
   try {
     const all = await Promise.all([...new Set([...files, new URL(pageUrl(id), import.meta.url).href])]
       .map((url) => fetch(url, { cache: 'reload', signal: AbortSignal.timeout(10000) })));
     if (!all.every((res) => res.ok)) throw new Error('status');
-    if (wanted === id) location.reload();
+    if (mine === turn) location.reload();
   } catch {
-    if (wanted === id) showLoading('연결을 확인하고 다시 시도하세요', true);
+    if (mine === turn) showLoading('연결을 확인하고 다시 시도하세요', true);
   }
 }
 
