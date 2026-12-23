@@ -101,8 +101,8 @@ function angles() {
 export const headSetup = () => `${head.source}|${head.axis}|${flip ? -1 : 1}`;
 
 export function recenter() {
-  head.yaw = 0;
-  head.pitch = 0;
+  // fast 값도 함께 비움. 남겨 두면 다음 센서 값까지 옛 방향만큼 더해 보임
+  head.yaw = head.pitch = head.fastYaw = head.fastPitch = 0;
   if (!raw) return;
   if (!axesPicked) {
     pickAxes();
@@ -207,7 +207,11 @@ function startSensor() {
       if (mine !== sensor) return; // 이미 끈 센서의 늦은 오류
       log('머리', `쿼터니언 센서 오류 ${e.error?.name || ''} · 기기 방향 이벤트로 전환`);
       stopSources();
+      // 센서마다 0도와 축이 달라 앞의 기준을 이어 쓸 수 없음. 새 값이 올 때까지 기다림
+      forget();
+      axesPicked = false;
       startEvent();
+      expect();
     });
     sensor.start();
     head.source = '쿼터니언 센서';
@@ -239,7 +243,13 @@ function open() {
   running = true;
   const canSensor = useSensor && typeof window.RelativeOrientationSensor === 'function';
   if (!(canSensor && startSensor())) startEvent();
-  if (head.state !== 'wait') return;
+  if (head.state === 'wait') expect();
+}
+
+// 3초 안에 값이 오지 않으면 센서 없음으로 알림
+function expect() {
+  clearTimeout(waitTimer);
+  setState('wait');
   waitTimer = setTimeout(() => {
     if (head.state === 'wait') setState('none');
     log('머리', `${head.source} · 3초 뒤 ${HEAD_TEXT[head.state]} · 이벤트 ${head.events}`);
