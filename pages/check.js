@@ -5,8 +5,6 @@ import { IDLE } from '../loop.js?v=12-23-1741';
 import { el, setText } from './dom.js?v=12-23-1741';
 
 export default {
-  id: 'check',
-  title: '입력 확인',
   head: true,
   className: 'stack',
   mount(root, ctx) {

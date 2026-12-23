@@ -4,6 +4,9 @@
 
 export const IDLE = Infinity;
 
+// 불러온 파일의 버전. 둘 이상이면 실행 중에 새 버전이 배포돼 파일이 섞인 것(app.js가 확인)
+(globalThis.rayhudBuilds ??= new Set()).add(new URL(import.meta.url).searchParams.get('v'));
+
 let draw = null; // 지금 화면의 frame
 let raf = 0;
 let timer = 0;

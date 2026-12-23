@@ -57,8 +57,6 @@ async function deviceFacts(name, kind) {
 }
 
 export default {
-  id: 'perm',
-  title: '권한 시험',
   className: 'perm-page',
   mount(root) {
     let sessionToken = 0;

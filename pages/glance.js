@@ -15,8 +15,6 @@ function shuffled(list) {
 }
 
 export default {
-  id: 'glance',
-  title: '곁눈 신호',
   className: 'stack',
   mount(root) {
     let run = null; // { trials, index, log, shownAt, timer }

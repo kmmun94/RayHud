@@ -12,8 +12,6 @@ function fmt(t) {
 }
 
 export default {
-  id: 'logs',
-  title: '기록',
   className: 'logs-page',
   mount(root) {
     let page = 0;

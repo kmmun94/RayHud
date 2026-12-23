@@ -5,8 +5,6 @@ import { el } from './dom.js?v=12-23-1741';
 const VERSION = new URL(import.meta.url).searchParams.get('v') || '';
 
 export default {
-  id: 'conn',
-  title: '연결 시험',
   className: 'stack',
   mount(root) {
     const page = new URL('../conn-test.html', import.meta.url);

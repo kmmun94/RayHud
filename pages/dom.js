@@ -1,5 +1,7 @@
 // CSP 안전 DOM 도우미 (인라인 스타일·innerHTML 미사용)
 
+(globalThis.rayhudBuilds ??= new Set()).add(new URL(import.meta.url).searchParams.get('v')); // loop.js와 같은 버전 확인
+
 export function el(tag, attrs = null, ...children) {
   const node = document.createElement(tag);
   if (attrs) {

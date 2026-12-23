@@ -71,8 +71,6 @@ function saveState(st) {
 }
 
 export default {
-  id: 'apps',
-  title: '웹앱 모음',
   className: 'apps-page',
   mount(root) {
     const saved = loadState();

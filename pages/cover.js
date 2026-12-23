@@ -41,8 +41,6 @@ function rectOf(a, b) {
 }
 
 export default {
-  id: 'cover',
-  title: '광고 가리기',
   head: true,
   className: 'cover-page',
   mount(root) {

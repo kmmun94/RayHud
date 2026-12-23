@@ -20,8 +20,6 @@ const ROWS = [-80, 80];
 const TILES = ROWS.flatMap((y) => COLS.map((x) => ({ x, y })));
 
 export default {
-  id: 'pointer',
-  title: '손목 포인터',
   className: 'pointer-page',
   mount(root) {
     let mode = 'ready';  // ready → play → done

@@ -59,8 +59,6 @@ function detectReply(samples) {
 }
 
 export default {
-  id: 'alert',
-  title: '고개 답장',
   head: true,
   className: 'alert-page',
   mount(root) {

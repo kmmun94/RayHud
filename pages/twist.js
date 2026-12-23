@@ -15,8 +15,6 @@ const COMMIT_BACK_MS = 150; // 놓으려고 집는 순간의 손목 튐 회피 (
 const HISTORY_KEEP_MS = 400;
 
 export default {
-  id: 'twist',
-  title: '손목 다이얼',
   className: 'stack twist-page',
   mount(root) {
     const dial = {

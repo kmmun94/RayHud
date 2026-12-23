@@ -49,8 +49,6 @@ function load() {
 const median = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
 
 export default {
-  id: 'rhythm',
-  title: '손목 리듬',
   className: 'rhythm-page',
   mount(root) {
     const set = load();  // turn: 오른쪽으로 비튼 각도(부호 포함), late: 집기 늦음(ms)

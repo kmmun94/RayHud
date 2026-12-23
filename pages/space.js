@@ -29,8 +29,6 @@ function loadPlaces() {
 }
 
 export default {
-  id: 'space',
-  title: '공간 카드',
   head: true,
   mount(root, ctx) {
     root.tabIndex = -1; // 보고 있는 카드가 없을 때 초점을 두는 곳
