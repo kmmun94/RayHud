@@ -1,7 +1,7 @@
 // 화면 라우터 및 공용 프레임 루프. 주소의 # 뒤가 화면 이름, 뒤로 가기는 브라우저 기록 사용
 
-import ring from './pages/ring.js';
-import { PAGES } from './pages/index.js';
+import { createRing } from './pages/ring.js';
+import { HOME, GROUPS, PAGES } from './pages/index.js';
 
 const app = document.getElementById('app');
 const views = {};
@@ -13,12 +13,16 @@ function open(id) {
 }
 
 const ctx = {
-  pages: PAGES,
   open,
   getLastKey: () => lastKey,
 };
 
-for (const page of [ring, ...PAGES]) {
+const menus = [
+  createRing({ id: 'ring', title: '홈', items: HOME }),
+  ...GROUPS.map((g) => createRing({ ...g, items: g.pages, name: g.title })),
+];
+
+for (const page of [...menus, ...PAGES]) {
   const root = document.createElement('main');
   root.id = page.id;
   if (page.className) root.className = page.className;

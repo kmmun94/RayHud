@@ -30,7 +30,8 @@ let lastAt = 0;
 let flip = false;
 try { flip = localStorage.getItem(FLIP_KEY) === '1'; } catch { /* 저장소를 못 쓰면 기본값 */ }
 
-export const head = { state: 'off', yaw: 0, pitch: 0 };
+// zeroYaw·zeroPitch는 0도로 삼은 방향. yaw·pitch에 더하면 정면을 다시 맞춰도 바뀌지 않는 방향
+export const head = { state: 'off', yaw: 0, pitch: 0, zeroYaw: 0, zeroPitch: 0 };
 export const HEAD_TEXT = {
   off: '고개 조작 꺼짐',
   wait: '센서 기다리는 중',
@@ -61,6 +62,8 @@ export function recenter() {
   // 안경의 축 기준이 문서에 없어, 정면을 볼 때 수평인 축을 정면으로 선택
   forwardIsY = Math.abs(raw.z[2]) > Math.abs(raw.y[2]);
   zero = angles();
+  head.zeroYaw = zero.yaw;
+  head.zeroPitch = zero.pitch * (flip ? -1 : 1);
   filters = [new OneEuro(), new OneEuro()];
 }
 

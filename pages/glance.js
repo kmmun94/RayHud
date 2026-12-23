@@ -87,6 +87,8 @@ export default {
     });
 
     root.append(tipEl, signalEl, startBtn);
+    // 끌기를 켠 안경에서 집기가 Enter 대신 포인터로 들어오는 경우 대비
+    root.addEventListener('pointerdown', () => { if (run?.shownAt) answer(performance.now() - run.shownAt); });
 
     return {
       enter() {
