@@ -1,7 +1,8 @@
 // 기록: 안경에 저장된 최근 기록을 새것부터 보여 줌. 오류 이름을 그대로 읽어 전달하는 용도
 
-import { logItems, clearLog } from '../log.js?v=12-23-1722';
-import { el } from './dom.js?v=12-23-1722';
+import { logItems, clearLog } from '../log.js?v=12-23-1729';
+import { el } from './dom.js?v=12-23-1729';
+import { VERDICT } from './apps-trace.js?v=12-23-1729';
 
 const PER_PAGE = 6;
 
@@ -35,7 +36,7 @@ export default {
       page = Math.min(page, pages - 1);
       listEl.textContent = '';
       for (const it of all.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE)) {
-        listEl.append(el('li', {},
+        listEl.append(el('li', { className: it.k === VERDICT ? 'is-verdict' : null },
           el('span', { className: 'logs-meta', text: `${fmt(it.t)} ${it.k}` }),
           el('span', { className: 'logs-msg', text: it.m }),
         ));

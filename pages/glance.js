@@ -1,6 +1,6 @@
 // 곁눈 신호: 색·모양·글자 중 무엇을 가장 빨리 알아채는지 측정
 
-import { el } from './dom.js?v=12-23-1722';
+import { el } from './dom.js?v=12-23-1729';
 
 const KINDS = { color: '색', shape: '모양', text: '글자' };
 const SIGNAL_MS = 2000;
