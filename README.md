@@ -42,14 +42,15 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 |---|---|
 | `index.html` | 최소 앱 셸, 보안 정책(CSP) |
 | `style.css` | 600×600 화면용 공통·페이지별 모양 |
-| `app.js` | 해시 라우터, 프레임 루프, 키 입력 분배 |
+| `app.js` | 해시 라우터, 화면 파일 불러오기, 키 입력 분배, 새 버전 확인 |
+| `loop.js` | 공용 프레임 루프(바뀔 때만 그림)와 화면 속도 측정 |
 | `head.js` | 공용 고개 방향(IMU) 모듈 |
 | `wrist.js` | 공용 손목 뉴럴 밴드(3DoF) 모듈 |
 | `conn-test.html`·`.js`·`.css` | 연결 시험(본체와 분리된 임시 페이지, 자체 CSP로 공개 시험 브로커 하나만 접속) |
 | `log.js` | 안경 안 기록(localStorage, 외부 전송 없음) |
 | `version.txt` | 배포된 버전. 앱이 확인해 새 버전이면 다시 불러옴 |
 | `tools/bump-version.sh` | 버전을 `version.txt`·`index.html`·`conn-test.html`·모든 import 주소에 함께 넣는 스크립트 |
-| `pages/index.js` | 시작 화면과 묶음(데모·조작·점검)의 화면 목록 |
+| `pages/index.js` | 시작 화면과 묶음(데모·조작·점검)의 화면 이름 목록 |
 | `pages/dom.js` | CSP 안전 DOM 생성 도우미 |
 | `pages/dial.js` | 고개·손목 다이얼 공용 PRISM 계산 |
 | `pages/ring.js` | 시작 화면과 묶음 화면의 링 메뉴 |
@@ -71,19 +72,29 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | `pages/pointer.js` | 손목 포인터(손목으로 가리켜 칸 고르기) |
 | `pages/conn.js` | 연결 시험 페이지로 가는 안내 |
 | `pages/update.js` | 현재·배포 버전과 갱신 상태 표시 |
-| `pages/check.js` | 입력 확인(고개 각도·원본 값) |
+| `pages/check.js` | 입력 확인(고개 각도·원본 값, 시작 시간과 최근 화면의 fps·드랍) |
 | `pages/logs.js` | 기록(권한 결과·센서 상태·고개 답장 판정·다이얼·웹앱 링크 진단) |
 
 ### 새 페이지 추가
 
-1. `pages/<이름>.js`에 `{ id, title, className?, mount(root, ctx) }` 형태로 페이지 모듈 작성 (`mount`는 `{ enter, frame, key, leave }` 반환).
-2. `pages/index.js`의 `GROUPS`에서 알맞은 묶음의 `pages`에 추가. 시작 화면에는 직접 추가하지 않음.
+1. `pages/<id>.js`에 `{ className?, head?, mount(root, ctx) }` 형태로 페이지 모듈 작성 (`mount`는 `{ enter, frame, key, leave }` 반환).
+2. `pages/index.js`의 `GROUPS`에서 알맞은 묶음의 `pages`에 `{ id, title }` 추가. 시작 화면에는 직접 추가하지 않음.
+
+안경은 느리고 배터리가 작으므로 다음을 지킴.
+
+- 센서·통신은 쓰는 화면에서만 켬. 고개는 `head: true`를 적으면 `app.js`가 켜고 끔. 손목은 `enter`에서 `startWrist()`, `leave`에서 `stopWrist()`. 통신은 나가거나 숨겨지면 끊음
+- 화면 파일은 처음 열 때 불러옴. `app.js`나 `pages/index.js`에서 화면 파일을 직접 import하지 않음
+- 바뀔 때만 그림. `frame`은 다음에 그릴 때까지의 시간(ms)을 돌려주고, 입력이나 센서 값만 기다리면 `IDLE`. 그 밖의 이유로 바뀌면 `wake()` 호출. 글자는 `setText`로 바꿈
+- 무거운 계산은 안경 밖(휴대폰·서버)에서 하고 결과만 받음
+- 만든 뒤 화면을 쓰고 점검의 `입력 확인`에서 fps와 드랍 확인
 
 `main` 브랜치에 푸시하면 GitHub Pages로 자동 배포.
 
 ### 배포와 캐시
 
 GitHub Pages는 파일을 최대 10분 캐시하고, 안경은 재시작해도 그 캐시를 씀. 그래서 앱 파일을 바꾸면 푸시 전에 `tools/bump-version.sh`로 버전을 올림. 모든 파일 주소에 `?v=버전`이 붙고, 실행 중인 앱은 `version.txt` 주소에 매번 요청 시각을 붙여 캐시 없이 읽음. 연도 없는 월-일-시분 형식이라 연말을 넘어도 반년 미만 앞선 버전이면 새 주소로 다시 불러옴(화면 전환·메뉴에서 1분마다). 링 메뉴 오른쪽 아래 작은 글자가 실행 중인 버전.
+
+GitHub Pages는 `?v=`와 상관없이 최신 파일을 주므로, 실행 중에 새 버전이 배포된 뒤 화면을 처음 열면 옛 파일과 섞일 수 있음. `app.js`가 불러온 파일의 버전을 확인해 섞였으면 그 화면을 쓰지 않고, 새 버전으로 다시 열거나 `다시 시도`를 보여 줌.
 
 ## 문서
 

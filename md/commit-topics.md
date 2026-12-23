@@ -4,4 +4,4 @@
 
 | 주제 | 범위 |
 |---|---|
-| 앱 | `index.html`, `style.css`, `app.js`, `head.js`, `wrist.js`, `conn-test.*`, `pages/` |
+| 앱 | `index.html`, `style.css`, `app.js`, `head.js`, `wrist.js`, `loop.js`, `log.js`, `conn-test.*`, `pages/` |
