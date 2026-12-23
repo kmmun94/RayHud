@@ -56,6 +56,35 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
 .space-tools { position: absolute; z-index: 2; left: 24px; right: 24px; bottom: 16px; display: flex; gap: 18px; }
 .space-tools button { flex: 1; min-height: 64px; padding: 0; font-size: 24px; }
 
+/* 광고 가리기. 검은색은 투명이라 덮개는 전체를 밝은 색으로 채움 */
+#cover-main { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: 0; background: none; }
+#cover-main:focus { outline: none; background: none; }
+.cover-intro { position: absolute; inset: 0; padding: 60px 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 32px; }
+.cover-start { padding: 16px 36px; border: 3px solid #5ec8ff; border-radius: 24px; color: #fff; font-weight: 700; }
+#cover-box {
+  position: absolute; left: 50%; top: 50%; overflow: hidden; will-change: transform;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+}
+#cover-box.is-preview { border: 3px dashed #5ec8ff; }
+#cover-box > span { display: none; }
+#cover-box.art-sunset {
+  background:
+    radial-gradient(circle at 50% 58%, #fffbe0 0 13%, rgba(255, 236, 150, 0.7) 14%, transparent 42%) no-repeat 0 0 / 100% 68%,
+    linear-gradient(#8fc7ff 0%, #ffc2d9 34%, #ffb070 60%, #ffd98a 68%, #5fc4e8 68%, #8fe0f0 82%, #ffe2ae 100%);
+}
+#cover-box.art-wave { background: repeating-radial-gradient(circle at 50% 118%, #8ff0d8 0 7%, #7cc8ff 7% 14%, #c9b8ff 14% 21%, #ffd0e4 21% 28%); }
+#cover-box.art-clock { background: linear-gradient(#ffffff, #d6f0ff); }
+#cover-box.art-clock > span { display: block; color: #1450a0; font-weight: 700; line-height: 1.1; white-space: nowrap; }
+.cover-time { font-size: 72px; }
+.cover-date { font-size: 28px; }
+#cover-cross { position: absolute; left: 50%; top: 50%; width: 80px; height: 80px; margin: -40px 0 0 -40px; }
+#cover-cross::before, #cover-cross::after { content: ''; position: absolute; background: #5ec8ff; }
+#cover-cross::before { left: 39px; top: 0; width: 2px; height: 80px; }
+#cover-cross::after { left: 0; top: 39px; width: 80px; height: 2px; }
+#cover-tip { position: absolute; left: 12px; right: 12px; bottom: 12px; padding: 8px; border-radius: 14px; background: #000; font-size: 24px; pointer-events: none; }
+#cover-tools { position: absolute; left: 24px; right: 24px; bottom: 16px; display: flex; gap: 18px; }
+#cover-tools button { flex: 1; min-height: 72px; padding: 0; font-size: 26px; }
+
 /* 고개·손목 다이얼 공용 */
 .dial-track { position: relative; width: 100%; height: 28px; border-radius: 14px; background: #333; }
 .dial-fill { width: 100%; height: 100%; border-radius: 14px; background: #999; transform-origin: left; }
