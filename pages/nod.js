@@ -1,9 +1,9 @@
 // 고개 다이얼: 집어서 잡고 끄덕여 조절, 천천히 움직이면 정밀
 
-import { head, startHead, recenter } from '../head.js?v=12-23-1741';
-import { IDLE } from '../loop.js?v=12-23-1741';
-import { el, setText } from './dom.js?v=12-23-1741';
-import { clamp, prismGain, pickGoal } from './dial.js?v=12-23-1741';
+import { head, startHead, recenter } from '../head.js?v=12-23-1832';
+import { IDLE } from '../loop.js?v=12-23-1832';
+import { el, setText } from './dom.js?v=12-23-1832';
+import { clamp, prismGain, pickGoal } from './dial.js?v=12-23-1832';
 
 const NOD_PRISM = {
   slow: 1.5, // 도/초. 이보다 느리면 흔들림으로 보고 무시

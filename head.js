@@ -1,7 +1,7 @@
 // 고개 방향(좌우·상하 각도). 정면 맞추기를 한 자세가 0도, 오른쪽과 위가 +
 
-import { log } from './log.js?v=12-23-1741';
-import { wake } from './loop.js?v=12-23-1741';
+import { log } from './log.js?v=12-23-1832';
+import { wake } from './loop.js?v=12-23-1832';
 
 const RAD = Math.PI / 180;
 const FLIP_KEY = 'rayhud.flipPitch';

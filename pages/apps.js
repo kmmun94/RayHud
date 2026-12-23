@@ -1,7 +1,7 @@
 // 웹앱 모음: 추천 MRBD 웹앱을 분류별로 골라 원본 HTTPS 주소로 바로 실행
 
-import { el } from './dom.js?v=12-23-1741';
-import { traceApps } from './apps-trace.js?v=12-23-1741';
+import { el } from './dom.js?v=12-23-1832';
+import { traceApps } from './apps-trace.js?v=12-23-1832';
 
 const STORAGE_KEY = 'rayhud.apps.v1';
 const PER_PAGE = 4;

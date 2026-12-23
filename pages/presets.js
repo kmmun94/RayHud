@@ -1,9 +1,9 @@
 // 월드 프리셋: 데스크·외출·발표 3종 3DoF 공간, 손목 비틀기 전환 및 8종 슬롯 위젯 자유 교체
 
-import { head, startHead, recenter } from '../head.js?v=12-23-1741';
-import { wrist, startWrist, stopWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-23-1741';
-import { el, setText } from './dom.js?v=12-23-1741';
-import { DIRS, clamp, wrap, project, unproject, createView } from './world.js?v=12-23-1741';
+import { head, startHead, recenter } from '../head.js?v=12-23-1832';
+import { wrist, startWrist, stopWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-23-1832';
+import { el, setText } from './dom.js?v=12-23-1832';
+import { DIRS, clamp, wrap, project, unproject, createView } from './world.js?v=12-23-1832';
 
 const STORE_KEY = 'rayhud.presets';
 const ACTIVE_PX = 240;         // 화면 가운데에서 이 안에 들어온 가장 가까운 카드를 활성 창으로 판정

@@ -1,6 +1,6 @@
 // 연결 시험 안내: 본체와 분리된 conn-test.html로 이동. 외부 접속은 그 페이지에서만 함
 
-import { el } from './dom.js?v=12-23-1741';
+import { el } from './dom.js?v=12-23-1832';
 
 const VERSION = new URL(import.meta.url).searchParams.get('v') || '';
 

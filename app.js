@@ -1,11 +1,11 @@
 // 화면 라우터. 주소의 # 뒤가 화면 이름, 뒤로 가기는 브라우저 기록 사용
 
-import { createRing } from './pages/ring.js?v=12-23-1741';
-import { setDraw } from './loop.js?v=12-23-1741';
-import { log } from './log.js?v=12-23-1741';
-import { el } from './pages/dom.js?v=12-23-1741';
-import { useHead } from './head.js?v=12-23-1741';
-import { HOME, GROUPS, PAGES } from './pages/index.js?v=12-23-1741';
+import { createRing } from './pages/ring.js?v=12-23-1832';
+import { setDraw } from './loop.js?v=12-23-1832';
+import { log } from './log.js?v=12-23-1832';
+import { el } from './pages/dom.js?v=12-23-1832';
+import { useHead } from './head.js?v=12-23-1832';
+import { HOME, GROUPS, PAGES } from './pages/index.js?v=12-23-1832';
 
 const SLOW_MS = 200; // 이보다 빨리 불러오면 안내 없이 바로 바꿈
 // 실행 중인 버전은 app.js 주소의 ?v=, 배포된 버전은 version.txt
@@ -76,7 +76,7 @@ function enter(name) {
   for (const id in views) views[id].root.hidden = id !== name;
   useHead(Boolean(views[name].head)); // enter보다 먼저 켜야 화면이 센서를 다시 요청하지 않음
   views[name].ctrl?.enter?.();
-  setDraw(views[name].ctrl?.frame);
+  setDraw(views[name].ctrl?.frame, pages.get(name)?.title);
 }
 
 // 불러오기가 늦거나 실패했을 때만 보이는 화면
