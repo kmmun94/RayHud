@@ -54,6 +54,7 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | `pages/dial.js` | 고개·손목 다이얼 공용 PRISM 계산 |
 | `pages/ring.js` | 시작 화면과 묶음 화면의 링 메뉴 |
 | `pages/apps.js` | 웹앱 모음(추천 HTTPS 웹앱 분류·선택 후 바로 실행) |
+| `pages/apps-trace.js` | 웹앱 모음 링크 진단(누름·이동 과정을 기록에 남김) |
 | `pages/world.js` | 주변 방향에 고정하는 화면의 공용 계산(방향과 화면 위치 변환, 기준 방향 유지) |
 | `pages/space.js` | 공간 카드(옮겨서 주변에 고정) |
 | `pages/cover.js` | 광고 가리기(모서리 두 곳을 겨눠 포스터 자리에 밝은 그림 고정) |
@@ -69,7 +70,7 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | `pages/pointer.js` | 손목 포인터(손목으로 가리켜 칸 고르기) |
 | `pages/update.js` | 현재·배포 버전과 갱신 상태 표시 |
 | `pages/check.js` | 입력 확인(고개 각도·원본 값) |
-| `pages/logs.js` | 기록(권한 결과·센서 상태·고개 답장 판정·다이얼) |
+| `pages/logs.js` | 기록(권한 결과·센서 상태·고개 답장 판정·다이얼·웹앱 링크 진단) |
 
 ### 새 페이지 추가
 
