@@ -4,4 +4,4 @@
 
 | 주제 | 범위 |
 |---|---|
-| 앱 | `index.html`, `style.css`, `app.js`, `head.js` |
+| 앱 | `index.html`, `style.css`, `app.js`, `head.js`, `wrist.js`, `pages/` |
