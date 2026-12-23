@@ -45,12 +45,15 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | `wrist.js` | 공용 손목 뉴럴 밴드(3DoF) 모듈 |
 | `pages/index.js` | 허브(링 메뉴)에 노출되는 페이지 레지스트리 |
 | `pages/dom.js` | CSP 안전 DOM 생성 도우미 |
+| `pages/dial.js` | 고개·손목 다이얼 공용 PRISM 계산 |
 | `pages/ring.js` | 홈 허브(등록 페이지를 방사형 슬롯으로 자동 배치) |
 | `pages/space.js` | 공간 카드 |
 | `pages/nod.js` | 고개 다이얼 |
 | `pages/glance.js` | 곁눈 신호 |
 | `pages/dof.js` | 머리·손목 3DoF 시험 |
 | `pages/perm.js` | 위치·마이크·카메라 권한 시험 |
+| `pages/alert.js` | 고개 답장(잠깐 뜨는 질문에 끄덕임·가로젓기 응답) |
+| `pages/twist.js` | 손목 다이얼(손목 비틀기로 값 조절) |
 | `pages/check.js` | 입력 확인 |
 
 ### 새 페이지 추가

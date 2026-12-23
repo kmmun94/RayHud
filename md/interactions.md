@@ -10,6 +10,8 @@
 | 곁눈 신호 | 신호를 알아채면 집기. 색·모양·글자별 반응 시간 | 한쪽 눈 주변시에서 색 단서가 가장 빠름 ([PeriphAR, CHI 2026](https://doi.org/10.1145/3772318.3791637)) |
 | 3DoF 시험 | 머리(좌우·상하)와 손목(비틀기·좌우·상하) 동시 확인, 0점 맞추기 | 안경 IMU와 Neural Band 상대 자세 동시 점검용 |
 | 권한 시험 | 위치·마이크·카메라 버튼으로 각각 요청, 중지 버튼으로 정리 | 위치(폰 GPS)와 카메라·마이크(개발자 인증·개발자 모드 미충족 시 `NotFoundError` 가능) 실기 확인용 |
+| 고개 답장 | 잠깐 뜨는 예시 질문에 끄덕임(예)·가로젓기(아니오) 또는 버튼으로 답 | 잠깐 표시 방식은 [Incidental Visualizations](https://arxiv.org/abs/2608.07271), 고개 답은 연구가 아닌 같은 안경용 공개 앱 사례([nod-vocab](https://github.com/smartglass-lab/nod-vocab), 코드 미복사). 안경 실기 미확인 |
+| 손목 다이얼 | 집어서 잡고 손목을 비틀어 목표에 맞춘 뒤 다시 집기 | [메타 손목 방향 문서](https://wearables.developer.meta.com/docs/develop/webapps/build/wrist/)와 느린 움직임 배율 축소([PRISM, TOCHI 2007](https://doi.org/10.1145/1229855.1229857)). 안경 실기 미확인 |
 | 입력 확인 | 숫자 올리기, 고개 각도 표시, 상하 반전 | 기기 점검용 |
 
 원 연구는 헤드셋·시선 추적 환경. 배율·각도는 안경에 맞춰 임의로 정한 값. 안경에서 실행은 확인(2026-12-23), 화면별 값 조정은 남음.
@@ -36,12 +38,28 @@
 - 공식 문서상 위치(`geolocation`)는 연결된 휴대폰 GPS로 동작하고, 카메라·마이크(`getUserMedia`)는 메타 개발자 인증과 개발자 모드가 없는 URL 바로가기에서 `NotFoundError`로 차단될 수 있어 실기 확인용으로 제공
 - `중지` 버튼, 화면 이탈(`leave()`), 페이지 이탈(`pagehide`·숨김) 시 모든 `MediaStreamTrack.stop()`과 `AudioContext.close()` 호출
 
+## 고개 답장
+
+- 앱 안의 예시 질문이 6초간 떴다가 저절로 사라지며 응답이 없으면 `답 없음` 표시 (`pages/alert.js`, 외부 접속 없음)
+- 질문이 떠 있는 동안에만 판정하고, 뜬 직후 0.35초는 무시
+- 최근 0.9초 구간의 움직임 폭과 방향 전환 횟수로 판정해 상하 반전 설정과 무관하게 동작하며, 한 번 돌려 보기·느린 움직임·축이 모호한 움직임은 배제
+- 센서가 없으면 `예`·`아니오` 버튼으로 답할 수 있음. 안경 실기 미확인
+
+## 손목 다이얼
+
+- `enter()`에서 `startWrist()`, `leave()`에서 `stopWrist()` 호출 (`pages/twist.js`). 잡는 순간 `recenterWrist()`로 기준 재설정
+- PRISM 배율 계산은 `pages/dial.js`로 `nod.js`와 공용화
+- 놓으려고 집는 순간의 손목 튐을 피하기 위해 집기 직전 0.15초 전 값으로 확정
+- 센서가 없으면 위아래 방향키로 조절하고 센서 상태를 문구로 표시. 안경 실기 미확인
+
 ## 정한 값
 
 | 값 | 위치 |
 |---|---|
 | 링 가운데 영역 5도, 경계 여유 1.5도, 페이지당 최대 6슬롯 | `pages/ring.js`의 `RING_DEAD`, `RING_KEEP`, `PER_PAGE` |
 | 1도당 30픽셀 | `pages/space.js`의 `PX_PER_DEG` |
-| 다이얼 무시 속도 1.5도/초, 전체 배율 속도 15도/초 | `pages/nod.js`의 `SLOW`, `FAST` |
+| 고개 다이얼 무시 속도 1.5도/초, 전체 배율 속도 15도/초 | `pages/nod.js`의 `NOD_PRISM` |
+| 손목 다이얼 무시 속도 2.5도/초, 전체 배율 속도 45도/초, 확정 되감기 0.15초 | `pages/twist.js`의 `TWIST_PRISM`, `COMMIT_BACK_MS` |
+| 고개 답장 표시 6초, 초기 무시 0.35초, 판정 구간 0.9초, 최소 폭 10도, 전환 5도·2회, 축 비 1.6배 | `pages/alert.js` |
 | 손목 마커 대기 3초, 무응답 안전망 7초, 초기 안정화 5샘플 | `wrist.js`의 `PROBE_MS`, `SILENCE_MS`, `SETTLE_SAMPLES` |
 | 위치 요청 타임아웃 10초 | `pages/perm.js`의 `GEO_TIMEOUT_MS` |
