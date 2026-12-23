@@ -1,7 +1,7 @@
 // 입력 확인: 숫자 올리기, 고개 각도 표시, 상하 반전
 
-import { head, flipPitch, swapAxis, swapSource, HEAD_TEXT } from '../head.js?v=12-23d';
-import { el } from './dom.js?v=12-23d';
+import { head, flipPitch, swapAxis, swapSource, HEAD_TEXT } from '../head.js?v=12-23e';
+import { el } from './dom.js?v=12-23e';
 
 export default {
   id: 'check',

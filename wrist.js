@@ -2,7 +2,7 @@
 // 공식 가이드: RelativeOrientationSensor({ sensorId: 'emg-wrist' }),
 // __imuQuatWrapped 감지 및 __imuQuatOrder(기본 wxyz) 변환 후 W3C [x, y, z, w]로 처리
 
-import { log } from './log.js?v=12-23d';
+import { log } from './log.js?v=12-23e';
 
 const RAD = Math.PI / 180;
 const FOREARM_AXIS = [0, 1, 0]; // 밴드 로컬 +Y: 전완이 가리키는 축
@@ -247,7 +247,8 @@ function openSensor() {
 
     wrist.roll = filters[0].next(relRoll, dt);
     wrist.pitch = filters[1].next(relPitch, dt);
-    wrist.yaw = filters[2].next(relYaw, dt);
+    // 안경 실기(2026-12-23)에서 왼쪽이 +로 나와 부호 반전. 오른쪽이 +
+    wrist.yaw = filters[2].next(-relYaw, dt);
     setState('on');
   });
 

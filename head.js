@@ -1,11 +1,12 @@
 // 고개 방향(좌우·상하 각도). 정면 맞추기를 한 자세가 0도, 오른쪽과 위가 +
 
-import { log } from './log.js?v=12-23d';
+import { log } from './log.js?v=12-23e';
 
 const RAD = Math.PI / 180;
 const FLIP_KEY = 'rayhud.flipPitch';
 const SWAP_KEY = 'rayhud.swapAxis';
 const SOURCE_KEY = 'rayhud.headSource';
+const YAW_KEY = 'rayhud.yawSign';
 
 // 1€ 필터(Casiez 외, CHI 2012). 멈추면 떨림 제거, 움직이면 지연 축소
 class OneEuro {
@@ -34,17 +35,21 @@ let filters = [new OneEuro(), new OneEuro()];
 let lastAt = 0;
 let flip = false;
 let swap = false;
+let yawSign = -1; // 안경 실기(2026-12-23)에서 좌우가 반대로 나와 기본을 반전
+let axesPicked = false; // 축은 처음 정면 맞추기 때 한 번만 고름. 다시 고르면 절대 방향이 바뀌어 공간 카드가 틀어짐
 let useSensor = true; // 쿼터니언 센서(자기장·오일러 특이점 없음) 우선, 안 되면 기기 방향 이벤트
 let sensor = null;
 let loggedEvent = false;
 try {
   flip = localStorage.getItem(FLIP_KEY) === '1';
   swap = localStorage.getItem(SWAP_KEY) === '1';
+  yawSign = localStorage.getItem(YAW_KEY) === '1' ? 1 : -1;
   useSensor = localStorage.getItem(SOURCE_KEY) !== 'event';
 } catch { /* 저장소를 못 쓰면 기본값 */ }
 
 // zeroYaw·zeroPitch는 0도로 삼은 방향. yaw·pitch에 더하면 정면을 다시 맞춰도 바뀌지 않는 방향
-export const head = { state: 'off', yaw: 0, pitch: 0, zeroYaw: 0, zeroPitch: 0, events: 0, hz: 0, axis: '-', source: '-', rawText: '' };
+export const head = { state: 'off', yaw: 0, pitch: 0, zeroYaw: 0, zeroPitch: 0, events: 0, hz: 0, axis: '-', source: '-', rawText: '', fastYaw: 0, fastPitch: 0, frameId: 0 };
+// fastYaw·fastPitch는 필터 없는 값(공간 고정용, 지연 없음). frameId는 축·부호·출처가 바뀔 때마다 증가
 let rateAt = 0;
 let rateCount = 0;
 export const HEAD_TEXT = {
@@ -89,9 +94,13 @@ export function recenter() {
   head.yaw = 0;
   head.pitch = 0;
   if (!raw) return;
-  pickAxes();
+  if (!axesPicked) {
+    pickAxes();
+    axesPicked = true;
+    head.frameId++;
+  }
   zero = angles();
-  head.zeroYaw = zero.yaw;
+  head.zeroYaw = zero.yaw * yawSign;
   head.zeroPitch = zero.pitch * (flip ? -1 : 1);
   filters = [new OneEuro(), new OneEuro()];
 }
@@ -135,14 +144,17 @@ function onPose(cols) {
   const dt = Math.min((now - lastAt) / 1000, 0.1);
   lastAt = now;
   const at = angles();
-  head.yaw = filters[0].next(wrap(at.yaw - zero.yaw), dt);
-  head.pitch = filters[1].next((at.pitch - zero.pitch) * (flip ? -1 : 1), dt);
+  head.fastYaw = wrap(at.yaw - zero.yaw) * yawSign;
+  head.fastPitch = (at.pitch - zero.pitch) * (flip ? -1 : 1);
+  head.yaw = filters[0].next(head.fastYaw, dt);
+  head.pitch = filters[1].next(head.fastPitch, dt);
   head.state = 'on';
 }
 
 // 끄덕임이 좌우로 잡히면 정면 축이 옆 축인 것. 남은 수평 축으로 바꿈
 export function swapAxis() {
   swap = !swap;
+  axesPicked = false;
   try { localStorage.setItem(SWAP_KEY, swap ? '1' : '0'); } catch { /* 이번 실행에만 적용 */ }
   recenter();
 }
@@ -154,6 +166,7 @@ export function swapSource() {
   stopSources();
   head.state = 'off';
   zero = null;
+  axesPicked = false;
   return startHead();
 }
 
@@ -190,8 +203,16 @@ function startSensor() {
   }
 }
 
+export function flipYaw() {
+  yawSign = -yawSign;
+  try { localStorage.setItem(YAW_KEY, yawSign > 0 ? '1' : '-1'); } catch { /* 이번 실행에만 적용 */ }
+  head.frameId++;
+  recenter();
+}
+
 export function flipPitch() {
   flip = !flip;
+  head.frameId++;
   try { localStorage.setItem(FLIP_KEY, flip ? '1' : '0'); } catch { /* 이번 실행에만 적용 */ }
   recenter();
 }

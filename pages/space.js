@@ -1,7 +1,7 @@
 // 공간 카드: 카드를 집어 끌거나 고개로 옮겨 주변에 고정(3DoF)
 
-import { head, startHead, recenter } from '../head.js?v=12-23d';
-import { el } from './dom.js?v=12-23d';
+import { head, startHead, recenter } from '../head.js?v=12-23e';
+import { el } from './dom.js?v=12-23e';
 
 const RAD = Math.PI / 180;
 const FOCAL = 300 / Math.tan(7 * RAD); // 600px 화면이 약 14도. 1도에 약 43px
@@ -50,7 +50,7 @@ function loadPlaces() {
 export default {
   id: 'space',
   title: '공간 카드',
-  mount(root) {
+  mount(root, ctx) {
     root.tabIndex = -1; // 보고 있는 카드가 없을 때 초점을 두는 곳
     const dateEl = el('span', { id: 'date', className: 'card-big' });
     const weekdayEl = el('span', { id: 'weekday' });
@@ -101,7 +101,8 @@ export default {
         },
       },
     });
-    const tools = [centerBtn, resetBtn];
+    const calibBtn = el('button', { id: 'space-calib', type: 'button', text: '고개 맞추기', on: { click: () => ctx.open('calib') } });
+    const tools = [centerBtn, resetBtn, calibBtn];
 
     root.append(...cards.map((c) => c.node), ...Object.values(more), tipEl, el('div', { className: 'space-tools' }, ...tools));
 
@@ -113,8 +114,11 @@ export default {
 
     function updateEye() {
       if (head.state !== 'on') return void (eye = { ...look });
-      anchor ??= { yaw: head.zeroYaw, pitch: head.zeroPitch };
-      eye = { yaw: wrap(head.yaw + head.zeroYaw - anchor.yaw), pitch: head.pitch + head.zeroPitch - anchor.pitch };
+      // 축·부호·센서가 바뀌면 절대 방향 기준도 바뀌므로 기준을 다시 잡음
+      if (anchor && anchor.frame !== head.frameId) anchor = null;
+      anchor ??= { yaw: head.zeroYaw, pitch: head.zeroPitch, frame: head.frameId };
+      // 공간 고정은 필터 지연이 있으면 카드가 고개를 따라왔다 돌아가므로 필터 없는 값 사용
+      eye = { yaw: wrap(head.fastYaw + head.zeroYaw - anchor.yaw), pitch: head.fastPitch + head.zeroPitch - anchor.pitch };
     }
 
     function grab(c, drag) {

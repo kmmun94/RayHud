@@ -1,0 +1,94 @@
+// 고개 맞추기: 정면 → 오른쪽 → 위를 차례로 보고 집으면 축과 부호를 저절로 맞춤
+// 안경의 센서 축 기준이 문서에 없어, 실제로 돌려 본 방향으로 정함
+
+import { head, startHead, recenter, swapAxis, flipYaw, flipPitch, HEAD_TEXT } from '../head.js?v=12-23e';
+import { log } from '../log.js?v=12-23e';
+import { el } from './dom.js?v=12-23e';
+
+const MIN_DEG = 8; // 이보다 덜 돌리면 다시 요청
+
+const STEPS = [
+  '정면을 보고 집기',
+  '고개를 오른쪽으로 30도쯤 돌린 채 집기',
+  '정면으로 돌아와 위를 본 채 집기',
+  '정면을 보고 집어서 마무리',
+];
+
+export default {
+  id: 'calib',
+  title: '고개 맞추기',
+  className: 'stack',
+  mount(root, ctx) {
+    let step = 0;
+    let note = '';
+
+    const stepEl = el('div', { className: 'big' });
+    const askEl = el('p', { role: 'status' });
+    const valEl = el('p', { className: 'calib-val' });
+    const goBtn = el('button', { type: 'button', text: '집기', on: { click: next } });
+
+    root.append(el('h1', { text: '고개 맞추기' }), stepEl, askEl, valEl, goBtn);
+
+    async function next() {
+      if (head.state !== 'on') {
+        await startHead();
+        note = '센서를 켰어요. 정면을 보고 다시 집기';
+        step = 0;
+        return;
+      }
+      const { yaw, pitch } = head;
+      if (step === 0) {
+        recenter();
+        note = '';
+        step = 1;
+      } else if (step === 1) {
+        if (Math.max(Math.abs(yaw), Math.abs(pitch)) < MIN_DEG) {
+          note = '조금 더 크게 돌려 주세요';
+          return;
+        }
+        if (Math.abs(pitch) > Math.abs(yaw)) {
+          // 좌우로 돌렸는데 상하가 더 크게 움직임: 정면 축이 옆 축
+          log('맞추기', `오른쪽에서 좌우 ${yaw.toFixed(0)} 상하 ${pitch.toFixed(0)} · 앞뒤 축 바꿈`);
+          swapAxis();
+          note = '축을 바꿨어요. 처음부터 다시';
+          step = 0;
+          return;
+        }
+        if (yaw < 0) flipYaw();
+        log('맞추기', `오른쪽 좌우 ${yaw.toFixed(0)} · ${yaw < 0 ? '좌우 반전' : '그대로'}`);
+        note = '';
+        step = 2;
+      } else if (step === 2) {
+        if (Math.abs(pitch) < MIN_DEG) {
+          note = '조금 더 위를 봐 주세요';
+          return;
+        }
+        if (pitch < 0) flipPitch();
+        log('맞추기', `위 상하 ${pitch.toFixed(0)} · ${pitch < 0 ? '상하 반전' : '그대로'}`);
+        note = '';
+        step = 3;
+      } else if (step === 3) {
+        recenter();
+        log('맞추기', `끝 · ${head.axis}`);
+        note = '맞췄어요. 공간 카드는 처음 배치로 한 번 되돌리면 좋아요';
+        step = 0;
+        ctx.open('space');
+      }
+    }
+
+    return {
+      enter() {
+        step = 0;
+        note = '';
+        goBtn.focus();
+      },
+      frame() {
+        stepEl.textContent = `${step + 1} / ${STEPS.length}`;
+        askEl.textContent = note ? `${STEPS[step]}\n${note}` : STEPS[step];
+        valEl.textContent = head.state === 'on'
+          ? `좌우 ${head.yaw.toFixed(0)}° · 상하 ${head.pitch.toFixed(0)}°`
+          : HEAD_TEXT[head.state];
+      },
+    };
+  },
+};
