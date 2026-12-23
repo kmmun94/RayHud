@@ -1,8 +1,8 @@
 // 머리 3DoF + 손목 뉴럴 밴드 3DoF 실시간 시험 화면
 
-import { head, startHead, recenter, HEAD_TEXT } from '../head.js';
-import { wrist, startWrist, stopWrist, recenterWrist, WRIST_TEXT } from '../wrist.js';
-import { el } from './dom.js';
+import { head, startHead, recenter, HEAD_TEXT } from '../head.js?v=12-23d';
+import { wrist, startWrist, stopWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-23d';
+import { el } from './dom.js?v=12-23d';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
@@ -64,11 +64,13 @@ export default {
       ),
     );
 
+    let wristOff = false; // 손목 끄기로 멈춘 상태. 손목 움직임이 머리 값에 섞이는지 비교용
+
     function resetAll() {
       recenter();
       recenterWrist();
       if (head.state === 'off' || head.state === 'none') startHead();
-      if (wrist.state !== 'on' && wrist.state !== 'wait') startWrist();
+      if (!wristOff && wrist.state !== 'on' && wrist.state !== 'wait') startWrist();
       sim.hy = 0;
       sim.hp = 0;
       sim.wr = 0;
@@ -88,13 +90,23 @@ export default {
 
     const zeroBtn = el('button', { id: 'dof-zero', type: 'button', text: '0점 맞추기', on: { click: resetAll } });
     const simBtn = el('button', { id: 'dof-sim', type: 'button', text: '모의 입력', on: { click: toggleSim } });
+    const wristBtn = el('button', {
+      id: 'dof-wrist-toggle', type: 'button', text: '손목 끄기',
+      on: {
+        click: () => {
+          wristOff = !wristOff;
+          if (wristOff) stopWrist();
+          else startWrist();
+        },
+      },
+    });
     const hintEl = el('p', { id: 'dof-hint', className: 'dof-hint', text: 'WASD 머리 · IJKL/UO 손목 · R 리셋' });
 
     root.append(
       el('header', { className: 'dof-head' }, el('h1', { text: '3DoF 시험' }), badgeEl),
       arena,
       cards,
-      el('div', { className: 'buttons dof-actions' }, zeroBtn, simBtn),
+      el('div', { className: 'buttons dof-actions' }, zeroBtn, wristBtn, simBtn),
       hintEl,
     );
 
@@ -133,7 +145,7 @@ export default {
     return {
       enter() {
         sim.mode = 'off';
-        startWrist();
+        if (!wristOff) startWrist();
         if (head.state === 'on') {
           recenter();
         } else if (head.state === 'off' && 'DeviceOrientationEvent' in window && !DeviceOrientationEvent.requestPermission) {
@@ -184,7 +196,8 @@ export default {
         wristWing.style.transform = `translate(${wxPx.toFixed(1)}px, ${wyPx.toFixed(1)}px) rotate(${wr.toFixed(1)}deg)`;
         rollNeedle.style.transform = `translateX(${rollPx.toFixed(1)}px)`;
 
-        headStateEl.textContent = headSim ? '모의 입력' : HEAD_TEXT[head.state];
+        headStateEl.textContent = headSim ? '모의 입력' : head.state === 'on' ? `${head.hz}회/초 · 누적 ${head.events}` : HEAD_TEXT[head.state];
+        wristBtn.textContent = wristOff ? '손목 켜기' : '손목 끄기';
         headValEl.textContent = `좌우 ${fmtDeg(hy)}\n상하 ${fmtDeg(hp)}`;
 
         const wristMeta = wrist.order !== '-' ? ` · ${wrist.order}` : '';

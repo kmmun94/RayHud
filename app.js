@@ -1,7 +1,7 @@
 // 화면 라우터 및 공용 프레임 루프. 주소의 # 뒤가 화면 이름, 뒤로 가기는 브라우저 기록 사용
 
-import { createRing } from './pages/ring.js';
-import { HOME, GROUPS, PAGES } from './pages/index.js';
+import { createRing } from './pages/ring.js?v=12-23d';
+import { HOME, GROUPS, PAGES } from './pages/index.js?v=12-23d';
 
 const app = document.getElementById('app');
 const views = {};
@@ -50,6 +50,27 @@ addEventListener('keydown', (e) => {
   lastKey = e.key;
   if (views[current]?.ctrl?.key?.(e.key, e)) e.preventDefault();
 });
+
+// 새 버전 확인. 실행 중인 버전은 app.js 주소의 ?v=, 배포된 버전은 version.txt
+const RUNNING = new URL(import.meta.url).searchParams.get('v');
+const isMenu = () => current === 'ring' || current?.startsWith('g-');
+
+async function checkUpdate() {
+  if (!RUNNING) return;
+  try {
+    const res = await fetch('version.txt', { cache: 'no-store' });
+    if (!res.ok) return;
+    const next = (await res.text()).trim();
+    if (!/^[\w.-]{1,40}$/.test(next) || next === RUNNING) return;
+    // 같은 버전으로 이미 다시 불러왔는데도 옛 파일이면 반복하지 않음
+    if (new URLSearchParams(location.search).get('v') === next) return;
+    location.replace(`${location.pathname}?v=${encodeURIComponent(next)}${location.hash}`);
+  } catch { /* 오프라인이면 다음에 다시 */ }
+}
+
+checkUpdate();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+setInterval(() => { if (isMenu()) checkUpdate(); }, 60000); // 조작 중인 화면은 건드리지 않음
 
 function loop(now) {
   views[current]?.ctrl?.frame?.(now);

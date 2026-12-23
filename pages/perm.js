@@ -1,6 +1,7 @@
 // 위치·마이크·카메라 실기 권한 시험 (버튼을 눌렀을 때만 요청)
 
-import { el } from './dom.js';
+import { el } from './dom.js?v=12-23d';
+import { log } from '../log.js?v=12-23d';
 
 const GEO_TIMEOUT_MS = 10000;
 const GEO_CODES = {
@@ -18,10 +19,24 @@ function fmtTime(ms) {
   });
 }
 
+// 오류 이름별 뜻과 할 일. 메타 문서의 권한·개발자 모드 조건 기준
+const ERROR_HINTS = {
+  NotAllowedError: '권한 거부. 안경 앱 메뉴 Permissions에서 허용',
+  NotFoundError: '장치 없음으로 막힘. 메타 개발자 인증·개발자 모드 필요',
+  NotReadableError: '장치를 다른 앱이 쓰는 중이거나 열 수 없음',
+  SecurityError: '보안 정책으로 막힘. HTTPS·권한 확인',
+  AbortError: '요청이 중간에 끊김. 다시 시도',
+  OverconstrainedError: '요청한 해상도·장치 조건을 맞출 수 없음',
+  PERMISSION_DENIED: '위치 권한 거부. Permissions에서 위치 허용',
+  POSITION_UNAVAILABLE: '위치를 못 받음. 폰 연결·폰 GPS 확인',
+  TIMEOUT: '시간 안에 위치가 안 옴. 폰 연결·야외에서 다시',
+};
+
 function fmtError(err, fallback) {
   const name = err?.name || 'Error';
   const msg = err?.message || fallback;
-  return `${name}: ${msg}`;
+  const hint = ERROR_HINTS[name];
+  return hint ? `${name}: ${msg}\n→ ${hint}` : `${name}: ${msg}`;
 }
 
 export default {
@@ -71,10 +86,15 @@ export default {
       el('div', { className: 'perm-mic-bar' }, micFillEl),
     );
 
+    const TAGS = new Map();
     function setTone(node, tone) {
       node.classList.toggle('is-ok', tone === 'ok');
       node.classList.toggle('is-err', tone === 'err');
+      // 결과 문구를 넣은 뒤 기록. 성공·실패만
+      if (tone) queueMicrotask(() => log('권한', `${TAGS.get(node) || ''} ${tone === 'ok' ? '성공' : '실패'} · ${node.textContent}`));
     }
+
+    TAGS.set(geoStateEl, '위치').set(micStateEl, '마이크').set(camStateEl, '카메라');
 
     function updateBadge() {
       const active = [];
@@ -155,7 +175,8 @@ export default {
           if (token !== sessionToken) return;
           const codeName = GEO_CODES[err?.code] || 'ERROR';
           const codeNum = err?.code ?? '-';
-          geoStateEl.textContent = `${codeName}(${codeNum}): ${err?.message || '위치 확인 실패'}`;
+          geoStateEl.textContent = `${codeName}(${codeNum}): ${err?.message || '위치 확인 실패'}`
+            + (ERROR_HINTS[codeName] ? `\n→ ${ERROR_HINTS[codeName]}` : '');
           setTone(geoStateEl, 'err');
         },
         { timeout: GEO_TIMEOUT_MS, maximumAge: 0 },

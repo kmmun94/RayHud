@@ -1,7 +1,7 @@
 // 공간 카드: 카드를 집어 끌거나 고개로 옮겨 주변에 고정(3DoF)
 
-import { head, startHead, recenter } from '../head.js';
-import { el } from './dom.js';
+import { head, startHead, recenter } from '../head.js?v=12-23d';
+import { el } from './dom.js?v=12-23d';
 
 const RAD = Math.PI / 180;
 const FOCAL = 300 / Math.tan(7 * RAD); // 600px 화면이 약 14도. 1도에 약 43px

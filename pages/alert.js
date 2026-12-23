@@ -1,7 +1,8 @@
 // 고개 답장: 잠깐 뜨는 예시 질문에 끄덕임(예)·가로젓기(아니오)로 답하기
 
-import { head, startHead, recenter, HEAD_TEXT } from '../head.js';
-import { el } from './dom.js';
+import { head, startHead, recenter, HEAD_TEXT } from '../head.js?v=12-23d';
+import { el } from './dom.js?v=12-23d';
+import { log } from '../log.js?v=12-23d';
 
 const SHOW_MS = 6000;   // 질문 표시 시간 (이후 저절로 사라지며 "답 없음")
 const GRACE_MS = 350;   // 뜬 직후 판정 무시 시간
@@ -193,7 +194,12 @@ export default {
         while (samples.length && samples[0].t < cutoff) samples.shift();
 
         const verdict = detectReply(samples);
-        if (verdict) finish(verdict, 'head');
+        if (verdict) {
+          const p = axisMotion(samples, 'pitch');
+          const y = axisMotion(samples, 'yaw');
+          log('답장', `${verdict === 'yes' ? '끄덕임' : '가로젓기'} · 상하 폭 ${p.span.toFixed(0)}° 전환 ${p.turns} · 좌우 폭 ${y.span.toFixed(0)}° 전환 ${y.turns}`);
+          finish(verdict, 'head');
+        }
       },
     };
   },

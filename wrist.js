@@ -2,6 +2,8 @@
 // 공식 가이드: RelativeOrientationSensor({ sensorId: 'emg-wrist' }),
 // __imuQuatWrapped 감지 및 __imuQuatOrder(기본 wxyz) 변환 후 W3C [x, y, z, w]로 처리
 
+import { log } from './log.js?v=12-23d';
+
 const RAD = Math.PI / 180;
 const FOREARM_AXIS = [0, 1, 0]; // 밴드 로컬 +Y: 전완이 가리키는 축
 const ACROSS_AXIS = [1, 0, 0];  // 밴드 로컬 +X: 전완을 가로지르는 축
@@ -133,6 +135,11 @@ function pointingAngles(q) {
   };
 }
 
+function setState(next, why = '') {
+  if (wrist.state !== next) log('손목', `${WRIST_TEXT[next] || next}${why ? ` · ${why}` : ''}`);
+  wrist.state = next;
+}
+
 let sensor = null;
 let probeTimer = 0;
 let silenceTimer = 0;
@@ -198,7 +205,7 @@ function openSensor() {
   try {
     s = new window.RelativeOrientationSensor({ sensorId: 'emg-wrist' });
   } catch {
-    wrist.state = 'error';
+    setState('error');
     return;
   }
   sensor = s;
@@ -241,7 +248,7 @@ function openSensor() {
     wrist.roll = filters[0].next(relRoll, dt);
     wrist.pitch = filters[1].next(relPitch, dt);
     wrist.yaw = filters[2].next(relYaw, dt);
-    wrist.state = 'on';
+    setState('on');
   });
 
   s.addEventListener('error', (e) => {
@@ -249,15 +256,15 @@ function openSensor() {
     clearTimers();
     detachSensor();
     const name = e?.error?.name || '';
-    if (name === 'NotAllowedError') wrist.state = 'denied';
-    else if (name === 'NotReadableError') wrist.state = 'unworn';
-    else wrist.state = 'error';
+    if (name === 'NotAllowedError') setState('denied');
+    else if (name === 'NotReadableError') setState('unworn');
+    else setState('error');
   });
 
   silenceTimer = setTimeout(() => {
     if (s !== sensor || wrist.state === 'on') return;
     detachSensor();
-    wrist.state = 'silent';
+    setState('silent');
   }, SILENCE_MS);
 
   try {
@@ -265,13 +272,13 @@ function openSensor() {
   } catch (err) {
     clearTimers();
     detachSensor();
-    wrist.state = err?.name === 'NotAllowedError' ? 'denied' : 'error';
+    setState(err?.name === 'NotAllowedError' ? 'denied' : 'error', err?.name);
   }
 }
 
 function beginProbe() {
   clearTimers();
-  wrist.state = 'wait';
+  setState('wait');
   wrist.order = '-';
   if (hasWristSensor()) {
     openSensor();
@@ -284,7 +291,7 @@ function beginProbe() {
       openSensor();
     } else if (performance.now() >= deadline) {
       clearTimers();
-      wrist.state = 'none';
+      setState('none');
     }
   }, PROBE_STEP_MS);
 }
@@ -304,13 +311,13 @@ function pauseWrist() {
   ref = null;
   settleCount = 0;
   lastTs = 0;
-  if (wrist.state === 'on' || wrist.state === 'wait') wrist.state = 'off';
+  if (wrist.state === 'on' || wrist.state === 'wait') setState('off');
 }
 
 export function stopWrist() {
   wanted = false;
   pauseWrist();
-  wrist.state = 'off';
+  setState('off');
   wrist.order = '-';
   wrist.roll = 0;
   wrist.pitch = 0;

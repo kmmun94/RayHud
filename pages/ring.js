@@ -3,8 +3,8 @@
 // 끌기를 켠 안경(body의 touch-action: none)에서는 집기가 포인터로 들어와 화면 한 점을 누름.
 // 그래서 가운데에는 버튼을 두지 않고, 버튼이 아닌 곳을 누르면 초점이 있는 항목을 누른 것으로 처리
 
-import { head, startHead, HEAD_TEXT } from '../head.js';
-import { el } from './dom.js';
+import { head, startHead, HEAD_TEXT } from '../head.js?v=12-23d';
+import { el } from './dom.js?v=12-23d';
 
 const RING_DEAD = 6;    // 가운데로 치는 각도. 이 안에서는 초점을 바꾸지 않음
 const RING_KEEP = 2;    // 경계에서 선택이 떨리지 않게 두는 여유(도)
@@ -12,7 +12,7 @@ const RESUME = 8;       // 밴드로 고른 뒤 고개가 이만큼 움직이면
 const RADIUS = 200;     // 가운데에서 항목까지의 거리(px)
 const PX_PER_DEG = 20;  // 고개 표시 점의 배율. 10도 돌리면 항목 위치
 const DOT_MAX = 230;    // 고개 표시 점이 나갈 수 있는 거리(px)
-const VERSION = '12-23c'; // 안경이 새 버전을 받았는지 확인용
+const VERSION = new URL(import.meta.url).searchParams.get('v') || '개발'; // 안경이 새 버전을 받았는지 확인용
 const HEAD_PICK = false; // 고개로 고르기 버튼 표시. 안경에서 다시 확인할 때까지 끔
 
 // 모든 링 화면이 공유. 홈에서 켜면 묶음 화면에서도 켜져 있음. 앱을 다시 열면 꺼짐

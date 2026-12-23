@@ -1,8 +1,9 @@
 // 손목 다이얼: 집어서 잡고 손목을 비틀어 조절, 놓기 직전(0.15초 전) 값으로 확정
 
-import { wrist, startWrist, stopWrist, recenterWrist, WRIST_TEXT } from '../wrist.js';
-import { el } from './dom.js';
-import { clamp, wrapDeg, prismGain, pickGoal, valueBefore } from './dial.js';
+import { wrist, startWrist, stopWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-23d';
+import { el } from './dom.js?v=12-23d';
+import { log } from '../log.js?v=12-23d';
+import { clamp, wrapDeg, prismGain, pickGoal, valueBefore } from './dial.js?v=12-23d';
 
 const TWIST_PRISM = {
   slow: 2.5, // 도/초. 이보다 느리면 흔들림으로 보고 무시
@@ -47,6 +48,7 @@ export default {
             dial.roll = wrist.roll;
             dial.at = now;
             dial.history = [{ t: now, value: dial.value }];
+            log('다이얼', `잡기 · 값 ${Math.round(dial.value)} · ${WRIST_TEXT[wrist.state]}`);
             tipEl.textContent = wrist.state === 'on'
               ? '손목을 비틀어 조절. 천천히 돌리면 정밀'
               : '센서 없음: 위아래 방향키로 조절 후 다시 집기';
@@ -58,6 +60,7 @@ export default {
           }
           dial.history = [];
           const miss = Math.abs(Math.round(dial.value) - dial.goal);
+          log('다이얼', `놓기 · 값 ${Math.round(dial.value)} · 목표 ${dial.goal}`);
           tipEl.textContent = miss <= 1 ? '맞춤! 새 목표 시작' : `${miss} 차이. 다시 잡아 조절`;
           if (miss <= 1) dial.goal = pickGoal(dial.value);
         },
@@ -72,6 +75,11 @@ export default {
       grabBtn,
     );
 
+    // 집기가 버튼이 아닌 곳에 들어와도 잡기·놓기로 처리
+    root.addEventListener('click', (e) => {
+      if (!e.target.closest('button')) grabBtn.click();
+    });
+
     return {
       enter() {
         dial.held = false;
@@ -85,6 +93,12 @@ export default {
         stopWrist();
       },
       key(key) {
+        // 초점이 버튼에서 빠졌을 때도 Enter로 잡기·놓기
+        if (key === 'Enter' && document.activeElement !== grabBtn) {
+          grabBtn.click();
+          grabBtn.focus();
+          return true;
+        }
         if (key !== 'ArrowUp' && key !== 'ArrowDown') return false;
         if (dial.held) {
           dial.value = clamp(dial.value + (key === 'ArrowUp' ? 1 : -1), 0, 100);

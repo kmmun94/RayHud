@@ -1,6 +1,6 @@
 // 웹앱 모음: 추천 MRBD 웹앱을 분류별로 골라 원본 HTTPS 주소로 바로 실행
 
-import { el } from './dom.js';
+import { el } from './dom.js?v=12-23d';
 
 const STORAGE_KEY = 'rayhud.apps.v1';
 const PER_PAGE = 4;
@@ -52,16 +52,6 @@ function safeHttpsUrl(raw) {
     return u.protocol === 'https:' ? u.href : null;
   } catch {
     return null;
-  }
-}
-
-function shortHost(raw) {
-  try {
-    const u = new URL(raw);
-    const p = u.pathname === '/' ? '' : u.pathname.replace(/\/$/, '');
-    return `${u.host}${p}`;
-  } catch {
-    return raw;
   }
 }
 
@@ -152,7 +142,7 @@ export default {
         metaEl.textContent = '표시할 앱이 없음';
         return;
       }
-      metaEl.textContent = `${shortHost(app.url)} · 중지 집기로 복귀`;
+      metaEl.textContent = `${app.url}\n안 열리면 Meta AI 앱에서 이 주소를 바로가기로 추가`;
     }
 
     function movePage(delta) {

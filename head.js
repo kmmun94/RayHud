@@ -1,7 +1,11 @@
 // 고개 방향(좌우·상하 각도). 정면 맞추기를 한 자세가 0도, 오른쪽과 위가 +
 
+import { log } from './log.js?v=12-23d';
+
 const RAD = Math.PI / 180;
 const FLIP_KEY = 'rayhud.flipPitch';
+const SWAP_KEY = 'rayhud.swapAxis';
+const SOURCE_KEY = 'rayhud.headSource';
 
 // 1€ 필터(Casiez 외, CHI 2012). 멈추면 떨림 제거, 움직이면 지연 축소
 class OneEuro {
@@ -23,15 +27,26 @@ class OneEuro {
 const wrap = (deg) => ((deg + 540) % 360) - 180;
 
 let raw = null;        // 마지막 센서 행렬
-let forwardIsY = false;
+let forwardAxis = 'x'; // 정면으로 삼은 기기 축
+let upAxis = 'y';      // 위로 삼은 기기 축
 let zero = null;
 let filters = [new OneEuro(), new OneEuro()];
 let lastAt = 0;
 let flip = false;
-try { flip = localStorage.getItem(FLIP_KEY) === '1'; } catch { /* 저장소를 못 쓰면 기본값 */ }
+let swap = false;
+let useSensor = true; // 쿼터니언 센서(자기장·오일러 특이점 없음) 우선, 안 되면 기기 방향 이벤트
+let sensor = null;
+let loggedEvent = false;
+try {
+  flip = localStorage.getItem(FLIP_KEY) === '1';
+  swap = localStorage.getItem(SWAP_KEY) === '1';
+  useSensor = localStorage.getItem(SOURCE_KEY) !== 'event';
+} catch { /* 저장소를 못 쓰면 기본값 */ }
 
 // zeroYaw·zeroPitch는 0도로 삼은 방향. yaw·pitch에 더하면 정면을 다시 맞춰도 바뀌지 않는 방향
-export const head = { state: 'off', yaw: 0, pitch: 0, zeroYaw: 0, zeroPitch: 0 };
+export const head = { state: 'off', yaw: 0, pitch: 0, zeroYaw: 0, zeroPitch: 0, events: 0, hz: 0, axis: '-', source: '-', rawText: '' };
+let rateAt = 0;
+let rateCount = 0;
 export const HEAD_TEXT = {
   off: '고개 조작 꺼짐',
   wait: '센서 기다리는 중',
@@ -40,18 +55,33 @@ export const HEAD_TEXT = {
   none: '센서 값 없음',
 };
 
-// 기기 좌표를 세계 좌표(z가 위)로 바꾸는 행렬의 y열·z열. W3C DeviceOrientation 정의
+// 기기 좌표를 세계 좌표(z가 위)로 바꾸는 행렬의 x열·y열·z열. W3C DeviceOrientation 정의
 function columns(e) {
   const [a, b, g] = [e.alpha * RAD, e.beta * RAD, e.gamma * RAD];
   const [sA, cA, sB, cB, sG, cG] = [Math.sin(a), Math.cos(a), Math.sin(b), Math.cos(b), Math.sin(g), Math.cos(g)];
   return {
+    x: [cA * cG - sA * sB * sG, cG * sA + cA * sB * sG, -cB * sG],
     y: [-cB * sA, cA * cB, sB],
     z: [cG * sA * sB + cA * sG, sA * sG - cA * cG * sB, cB * cG],
   };
 }
 
+// 안경의 축 기준이 메타 문서에 없음. 정면 맞추기 순간 가장 수직인 축을 위로 보고,
+// 남은 두 수평 축 중 하나를 정면으로 선택(기본 x 우선, 앞뒤 축 바꾸기로 다른 쪽).
+// 좌우 각도는 어느 수평 축을 써도 같고, 끄덕임이 상하로 잡히려면 정면 축이 맞아야 함
+function pickAxes() {
+  const names = ['x', 'y', 'z'];
+  upAxis = names.reduce((u, n) => (Math.abs(raw[n][2]) > Math.abs(raw[u][2]) ? n : u), 'x');
+  const flat = names.filter((n) => n !== upAxis);
+  const pref = flat.includes('z') ? 'z' : 'x';
+  forwardAxis = swap ? flat.find((n) => n !== pref) : pref;
+  head.axis = `정면 ${forwardAxis === 'z' ? '-z' : forwardAxis} · 위 ${upAxis}`;
+  log('머리', `축 ${head.axis} · 위 성분 x ${raw.x[2].toFixed(2)} y ${raw.y[2].toFixed(2)} z ${raw.z[2].toFixed(2)}`);
+}
+
 function angles() {
-  const f = forwardIsY ? raw.y : raw.z.map((v) => -v);
+  // 화면 좌표계(z가 눈 쪽)라 z축은 뒤를 향함. 정면은 -z
+  const f = forwardAxis === 'z' ? raw.z.map((v) => -v) : raw[forwardAxis];
   return { yaw: Math.atan2(f[0], f[1]) / RAD, pitch: Math.asin(Math.max(-1, Math.min(1, f[2]))) / RAD };
 }
 
@@ -59,25 +89,105 @@ export function recenter() {
   head.yaw = 0;
   head.pitch = 0;
   if (!raw) return;
-  // 안경의 축 기준이 문서에 없어, 정면을 볼 때 수평인 축을 정면으로 선택
-  forwardIsY = Math.abs(raw.z[2]) > Math.abs(raw.y[2]);
+  pickAxes();
   zero = angles();
   head.zeroYaw = zero.yaw;
   head.zeroPitch = zero.pitch * (flip ? -1 : 1);
   filters = [new OneEuro(), new OneEuro()];
 }
 
+function rotate(q, v) {
+  const [x, y, z, w] = q;
+  const tx = 2 * (y * v[2] - z * v[1]);
+  const ty = 2 * (z * v[0] - x * v[2]);
+  const tz = 2 * (x * v[1] - y * v[0]);
+  return [v[0] + w * tx + (y * tz - z * ty), v[1] + w * ty + (z * tx - x * tz), v[2] + w * tz + (x * ty - y * tx)];
+}
+
 function onOrientation(e) {
   if (![e.alpha, e.beta, e.gamma].every(Number.isFinite)) return;
-  raw = columns(e);
+  if (!loggedEvent) {
+    loggedEvent = true;
+    log('머리', `기기 방향 이벤트 · absolute ${e.absolute} · a ${e.alpha.toFixed(0)} b ${e.beta.toFixed(0)} g ${e.gamma.toFixed(0)}`);
+  }
+  head.rawText = `a ${e.alpha.toFixed(0)} b ${e.beta.toFixed(0)} g ${e.gamma.toFixed(0)}${e.absolute ? ' 절대' : ''}`;
+  onPose(columns(e));
+}
+
+function onQuaternion() {
+  const q = sensor?.quaternion;
+  if (!q || q.length < 4 || !Array.from(q).every(Number.isFinite)) return;
+  head.rawText = `q ${Array.from(q, (v) => v.toFixed(2)).join(' ')}`;
+  onPose({ x: rotate(q, [1, 0, 0]), y: rotate(q, [0, 1, 0]), z: rotate(q, [0, 0, 1]) });
+}
+
+function onPose(cols) {
+  raw = cols;
   if (!zero) recenter();
   const now = performance.now();
+  head.events++;
+  rateCount++;
+  if (now - rateAt >= 1000) {
+    head.hz = Math.round((rateCount * 1000) / (now - rateAt || 1));
+    rateAt = now;
+    rateCount = 0;
+  }
   const dt = Math.min((now - lastAt) / 1000, 0.1);
   lastAt = now;
   const at = angles();
   head.yaw = filters[0].next(wrap(at.yaw - zero.yaw), dt);
   head.pitch = filters[1].next((at.pitch - zero.pitch) * (flip ? -1 : 1), dt);
   head.state = 'on';
+}
+
+// 끄덕임이 좌우로 잡히면 정면 축이 옆 축인 것. 남은 수평 축으로 바꿈
+export function swapAxis() {
+  swap = !swap;
+  try { localStorage.setItem(SWAP_KEY, swap ? '1' : '0'); } catch { /* 이번 실행에만 적용 */ }
+  recenter();
+}
+
+// 머리 값 출처를 쿼터니언 센서와 기기 방향 이벤트 사이에서 바꿈. 다음 시작부터 적용
+export function swapSource() {
+  useSensor = !useSensor;
+  try { localStorage.setItem(SOURCE_KEY, useSensor ? 'sensor' : 'event'); } catch { /* 이번 실행에만 적용 */ }
+  stopSources();
+  head.state = 'off';
+  zero = null;
+  return startHead();
+}
+
+function stopSources() {
+  removeEventListener('deviceorientation', onOrientation);
+  if (sensor) {
+    try { sensor.stop(); } catch { /* 이미 멈춤 */ }
+    sensor = null;
+  }
+}
+
+function startEvent() {
+  head.source = '기기 방향 이벤트';
+  addEventListener('deviceorientation', onOrientation);
+}
+
+// 밴드용 sensorId 없이 만들면 안경 자체 방향(메타 손목 문서). 지자기를 쓰지 않는 상대 방향
+function startSensor() {
+  try {
+    sensor = new window.RelativeOrientationSensor({ frequency: 60 });
+    sensor.addEventListener('reading', onQuaternion);
+    sensor.addEventListener('error', (e) => {
+      log('머리', `쿼터니언 센서 오류 ${e.error?.name || ''} · 기기 방향 이벤트로 전환`);
+      stopSources();
+      startEvent();
+    });
+    sensor.start();
+    head.source = '쿼터니언 센서';
+    return true;
+  } catch (err) {
+    log('머리', `쿼터니언 센서 못 씀 ${err?.name || ''}`);
+    sensor = null;
+    return false;
+  }
 }
 
 export function flipPitch() {
@@ -89,14 +199,20 @@ export function flipPitch() {
 // 버튼을 누른 순간에 호출. 권한 요청에 사용자 동작이 필요한 브라우저 대응
 export async function startHead() {
   if (head.state === 'on') return recenter();
-  if (!('DeviceOrientationEvent' in window)) return void (head.state = 'none');
+  if (!('DeviceOrientationEvent' in window) && typeof window.RelativeOrientationSensor !== 'function') return void (head.state = 'none');
   try {
-    const ask = DeviceOrientationEvent.requestPermission;
-    if (ask && (await ask.call(DeviceOrientationEvent)) !== 'granted') return void (head.state = 'denied');
-  } catch {
+    const ask = window.DeviceOrientationEvent?.requestPermission;
+    if (ask && (await ask.call(DeviceOrientationEvent)) !== 'granted') { log('머리', '권한 거부'); return void (head.state = 'denied'); }
+  } catch (err) {
+    log('머리', `권한 오류 ${err?.name || ''}`);
     return void (head.state = 'denied');
   }
   head.state = 'wait';
-  addEventListener('deviceorientation', onOrientation);
-  setTimeout(() => { if (head.state === 'wait') head.state = 'none'; }, 3000);
+  const canSensor = useSensor && typeof window.RelativeOrientationSensor === 'function';
+  if (!(canSensor && startSensor())) startEvent();
+  log('머리', `센서 요청 · ${head.source}`);
+  setTimeout(() => {
+    if (head.state === 'wait') head.state = 'none';
+    log('머리', `3초 뒤 ${HEAD_TEXT[head.state]} · 이벤트 ${head.events}`);
+  }, 3000);
 }
