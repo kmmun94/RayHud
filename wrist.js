@@ -50,7 +50,7 @@ export const WRIST_TEXT = {
   on: '손목 센서 켜짐',
   denied: '센서 권한 없음',
   unworn: '밴드 미착용',
-  silent: '손목 신호 없음',
+  silent: '신호 없음 · 다시 열기',
   none: '뉴럴 밴드 없음',
   error: '손목 센서 오류',
 };
@@ -222,9 +222,6 @@ function openSensor() {
 
   s.addEventListener('reading', () => {
     if (s !== sensor) return;
-    clearTimeout(silenceTimer);
-    silenceTimer = 0;
-
     const q = toW3C(s.quaternion, wristQuaternionOrder());
     if (!q) return;
 
@@ -240,6 +237,9 @@ function openSensor() {
       return;
     }
 
+    // 쓸 수 있는 값이 온 뒤에만 무응답 확인을 끝냄
+    clearTimeout(silenceTimer);
+    silenceTimer = 0;
     lastQuat = q;
     wrist.quat = q;
     if (!ref) captureRef(q);

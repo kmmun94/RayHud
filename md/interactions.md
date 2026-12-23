@@ -83,6 +83,7 @@
 - Meta Neural Band는 `RelativeOrientationSensor({ sensorId: 'emg-wrist' })`로 노출 (`wrist.js`)
 - 일반 브라우저의 `RelativeOrientationSensor`와 구분하기 위해 런타임이 지연 주입하는 `RelativeOrientationSensor.__imuQuatWrapped === true`를 최대 3초 확인
 - 쿼터니언 성분 순서는 `__imuQuatOrder`를 읽고, 없으면 기본값 `wxyz`를 W3C `[x, y, z, w]`로 경계에서 한 번만 변환
+- 안정화가 끝난 첫 값이 7초 안에 안 오면 끄고 `신호 없음` 표시. 화면을 다시 열면 다시 찾음
 - 지자기가 없어 좌우(Yaw)가 드리프트하므로 진입 안정화(초기 5샘플 폐기) 또는 `0점 맞추기` 시점을 기준 자세로 삼아 상대 회전 계산
 - 비틀기(Roll)는 중력 기준 투영으로 장시간 드리프트를 줄이고, 전완이 수직에 가까워 신뢰도가 낮아지면 상대 트위스트로 보완
 - 화면을 나갈 때(`leave()`)와 페이지 이탈(`pagehide`·숨김) 시 `stop()`을 호출해 연속 스트리밍 전력 소모 방지

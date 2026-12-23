@@ -121,6 +121,8 @@ async function retryLoading() {
 
 addEventListener('hashchange', show);
 addEventListener('pagehide', () => views[current]?.ctrl?.leave?.());
+// 브라우저가 떠난 페이지를 그대로 되살리면 화면을 나갔다 온 것처럼 센서를 다시 켬
+addEventListener('pageshow', (e) => { if (e.persisted) views[current]?.ctrl?.enter?.(); });
 addEventListener('keydown', (e) => {
   lastKey = e.key;
   if (views[current]?.ctrl?.key?.(e.key, e)) e.preventDefault();
