@@ -1,6 +1,6 @@
 // 주변 방향에 고정(3DoF)하는 화면의 공용 계산. 방향(도)과 화면 위치(px) 변환, 기준 방향 유지
 
-import { head } from '../head.js?v=12-23-1720';
+import { head } from '../head.js?v=12-23-1722';
 
 export const RAD = Math.PI / 180;
 export const FOCAL = 300 / Math.tan(7 * RAD); // 600px 화면이 약 14도. 1도에 약 43px

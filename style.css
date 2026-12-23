@@ -319,10 +319,16 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
   pointer-events: none;
 }
-.presets-world-tag { font-size: 24px; font-weight: 700; color: #fff; }
+.presets-head-left { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.presets-world-tag {
+  font-size: 24px; font-weight: 700; color: #fff; padding: 2px 8px;
+  border-radius: 10px; border: 1px solid transparent;
+}
+.presets-world-tag.is-flash { background: #2d4c1e; border-color: #7ae582; color: #c8ffd0; }
+.presets-wrist-tag { font-size: 16px; color: #ffb347; white-space: nowrap; }
 .presets-stage { position: absolute; inset: 0; overflow: hidden; }
 .preset-card {
-  left: 120px; top: 120px; width: 360px; height: 230px; padding: 16px 20px;
+  left: 120px; top: 118px; width: 360px; height: 228px; padding: 16px 20px;
   gap: 10px; border-width: 2px; border-color: #3d5663; background: #0d161b;
 }
 .preset-card.is-active {
@@ -335,21 +341,20 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
 .preset-big { font-size: 56px; font-weight: 700; line-height: 1.1; }
 .preset-sub { font-size: 18px; color: #9ec8dd; line-height: 1.2; text-align: center; }
 .presets-more { z-index: 2; pointer-events: none; }
-#presets-more-left { left: 8px; top: 210px; }
-#presets-more-right { right: 8px; top: 210px; }
+#presets-more-left { left: 8px; top: 206px; }
+#presets-more-right { right: 8px; top: 206px; }
 #presets-more-up { left: 280px; top: 44px; }
-#presets-more-down { left: 280px; bottom: 160px; }
+#presets-more-down { left: 280px; bottom: 164px; }
 .presets-note {
-  position: absolute; z-index: 3; left: 16px; right: 16px; bottom: 138px;
+  position: absolute; z-index: 3; left: 16px; right: 16px; bottom: 136px;
   font-size: 18px; color: #b6d4e2; line-height: 1.25; pointer-events: none;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .presets-dock {
   position: absolute; z-index: 3; left: 16px; right: 16px; bottom: 12px;
-  display: flex; flex-direction: column; gap: 8px;
 }
-.presets-row { display: flex; gap: 8px; width: 100%; }
-.presets-row button { flex: 1; padding: 0 8px; border-radius: 16px; }
-.presets-row-main button { min-height: 56px; font-size: 22px; }
-.presets-row-sub button { min-height: 50px; font-size: 19px; }
+.presets-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+.presets-grid button {
+  min-height: 52px; padding: 0 6px; border-radius: 16px; font-size: 19px;
+}
 .presets-dock button:disabled { opacity: 0.4; }
