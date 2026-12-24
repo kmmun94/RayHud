@@ -133,14 +133,16 @@ export default {
       }
     }
 
+    // 흐르는 동안은 끝날 시각(타이머)과 시작한 시각(스톱워치)만 기억. 다른 화면에 있거나 숨겨도 실제 시간과 맞음.
+    // performance.now()는 기기가 잠들면 멈출 수 있어 Date.now() 사용
     const timers = Object.fromEntries(
-      WORLDS.map((w) => [w.id, { remMs: w.timerSec * 1000, totalSec: w.timerSec, running: false, lastAt: 0 }]),
+      WORLDS.map((w) => [w.id, { remMs: w.timerSec * 1000, totalSec: w.timerSec, running: false, endAt: 0 }]),
     );
     const checks = Object.fromEntries(
       WORLDS.map((w) => [w.id, readBoolList(saved.checks?.[w.id], w.checks.length)]),
     );
     const state = {
-      stopwatch: { ms: 0, running: false, lastAt: 0 },
+      stopwatch: { ms: 0, running: false, startAt: 0 },
       memoIdx: Number.isInteger(saved.memoIdx) && saved.memoIdx >= 0 ? saved.memoIdx % MEMO_LINES.length : 0,
       walkCount: Number.isInteger(saved.walkCount) && saved.walkCount >= 0 ? saved.walkCount : 0,
       cueIdx: Number.isInteger(saved.cueIdx) && saved.cueIdx >= 0 ? saved.cueIdx % STAGE_CUES.length : 0,
@@ -213,17 +215,17 @@ export default {
           return t.remMs <= 0 ? '다시 시작' : t.running ? '일시정지' : '타이머 시작';
         },
         action() {
+          tickTimers();
           const t = timers[worldId];
-          const now = performance.now();
           if (t.remMs <= 0) {
             t.remMs = t.totalSec * 1000;
             t.running = true;
-            t.lastAt = now;
+            t.endAt = Date.now() + t.remMs;
             say('타이머 다시 시작');
             return;
           }
           t.running = !t.running;
-          t.lastAt = now;
+          t.endAt = Date.now() + t.remMs;
           say(t.running ? '타이머 시작' : '타이머 일시정지');
         },
         render() {
@@ -243,8 +245,8 @@ export default {
           return state.stopwatch.ms > 0 ? '재설정' : '시작';
         },
         action() {
+          tickTimers();
           const sw = state.stopwatch;
-          const now = performance.now();
           if (sw.running) {
             sw.running = false;
             say('스톱워치 일시정지');
@@ -253,7 +255,7 @@ export default {
             say('스톱워치 재설정');
           } else {
             sw.running = true;
-            sw.lastAt = now;
+            sw.startAt = Date.now();
             say('스톱워치 시작');
           }
         },
@@ -474,19 +476,14 @@ export default {
 
     syncCardMeta();
 
-    function tickTimers(now) {
+    function tickTimers() {
+      const now = Date.now();
       for (const t of Object.values(timers)) {
         if (!t.running) continue;
-        const dt = Math.min(Math.max(0, now - t.lastAt), 1000);
-        t.lastAt = now;
-        t.remMs = Math.max(0, t.remMs - dt);
+        t.remMs = clamp(t.endAt - now, 0, t.totalSec * 1000);
         if (t.remMs === 0) t.running = false;
       }
-      if (state.stopwatch.running) {
-        const dt = Math.min(Math.max(0, now - state.stopwatch.lastAt), 1000);
-        state.stopwatch.lastAt = now;
-        state.stopwatch.ms += dt;
-      }
+      if (state.stopwatch.running) state.stopwatch.ms = Math.max(0, now - state.stopwatch.startAt);
     }
 
     function handleWristTwist(now) {
@@ -531,7 +528,7 @@ export default {
         return true;
       },
       frame(now) {
-        tickTimers(now);
+        tickTimers();
         handleWristTwist(now);
         view.update(look);
         eye = view.eye;
