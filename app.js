@@ -36,7 +36,7 @@ const pages = new Map([...menus, ...PAGES].map((page) => [page.id, page]));
 
 function mount(id, page) {
   const root = document.createElement('main');
-  root.id = id;
+  root.id = `page-${id}`; // 주소의 #과 같은 id면 브라우저가 그 요소를 찾아가며 초점을 풂
   if (page.className) root.className = page.className;
   root.hidden = true;
   const ctrl = page.mount(root, ctx);
@@ -60,6 +60,7 @@ async function show() {
   const name = pages.has(raw) ? raw : 'ring';
   if (name === wanted) return;
   wanted = name;
+  if (reloading && !canApply()) holdUpdate(); // 새 버전으로 옮겨 가기 전에 화면을 열었으면 그 화면을 유지
   navigation?.abort();
   navigation = new AbortController();
   const { signal } = navigation;
@@ -161,11 +162,16 @@ addEventListener('keydown', (e) => {
   if (views[current]?.ctrl?.key?.(e.key, e)) e.preventDefault();
 });
 
-// 새 버전 확인
+// 새 버전 확인. 쓰던 화면을 처음으로 돌려놓지 않게 메뉴나 버전 확인 화면에서만 적용.
+// 그 밖에서는 결과를 버리고, 메뉴로 돌아올 때 다시 확인해 적용
 const isMenu = () => wanted === 'ring' || wanted?.startsWith('g-'); // 화면을 불러오는 중이면 메뉴로 보지 않음
+// 화면을 불러오지 못했을 때는 쓰던 화면이 없고, 파일이 섞였으면 새 버전으로 옮겨야 열림
+const canApply = () => isMenu() || wanted === 'update' || (current === 'load' && !loadRetry.hidden);
 
+const CACHE_MS = 11 * 60000; // GitHub Pages 캐시 10분이 지난 뒤
 let checking = false;
 let reloading = false;
+let applyTimer = 0;
 let updateStatus = [];
 
 // 버전 확인 화면은 아직 안 불러왔을 수 있어 마지막 상태를 보관
@@ -182,6 +188,23 @@ function versionTime(value) {
   const date = new Date(Date.UTC(2000, month - 1, day, hour, minute));
   if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return NaN;
   return date.getTime();
+}
+
+function holdUpdate() {
+  clearTimeout(applyTimer);
+  window.stop(); // 이미 시작한 이동 취소
+  reloading = false;
+  report('새 버전 있음 · 메뉴로 돌아가면 적용');
+}
+
+function applyUpdate(next, again) {
+  reloading = true;
+  // 수동 확인 때는 두 버전을 읽을 시간을 줌
+  applyTimer = setTimeout(() => {
+    applyTimer = setTimeout(() => { reloading = false; }, 20000); // 이동하지 못했으면 다음 확인 때 다시
+    if (again) location.reload(); // 주소가 같으면 replace로는 다시 받지 않음
+    else location.replace(location.pathname + '?v=' + next + location.hash);
+  }, current === 'update' ? 1200 : 0);
 }
 
 async function checkUpdate() {
@@ -204,15 +227,13 @@ async function checkUpdate() {
     if ((delta + year) % year >= year / 2) return report('이전 배포 버전입니다', next);
     const requested = new URLSearchParams(location.search).get('v');
     const advance = (versionTime(next) - versionTime(requested) + year) % year;
-    if (advance === 0 || advance >= year / 2) {
+    const again = advance === 0 || advance >= year / 2;
+    if (again && performance.now() < CACHE_MS) {
       return report('적용 대기 중 · 잠시 후 다시 확인하세요', next);
     }
+    if (!canApply()) return report('새 버전 있음 · 메뉴로 돌아가면 적용', next);
     report('새 버전 적용 중…', next, true);
-    reloading = true;
-    // 수동 확인 때는 두 버전을 읽을 시간을 줌. 그 사이 뒤로 가면 현재 화면을 유지
-    setTimeout(() => {
-      location.replace(location.pathname + '?v=' + next + location.hash);
-    }, current === 'update' ? 1200 : 0);
+    applyUpdate(next, again);
   } catch {
     report('네트워크 오류 · 다시 시도하세요');
   } finally {
@@ -222,7 +243,7 @@ async function checkUpdate() {
 }
 
 checkUpdate();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && canApply()) checkUpdate(); });
 setInterval(() => { if (isMenu()) checkUpdate(); }, 60000); // 조작 중인 화면은 건드리지 않음
 addEventListener('hashchange', () => { if (isMenu()) checkUpdate(); }); // 메뉴로 돌아올 때도 확인
 
