@@ -177,8 +177,20 @@ export default {
       },
       frame(now) {
         setText(badgeEl, HEAD_TEXT[head.state]);
-        headBtn.hidden = head.state === 'on';
+        const on = head.state === 'on';
+        const focused = document.activeElement === headBtn;
+        headBtn.hidden = on;
+        if (on && focused) (prompt ? yesBtn : nextBtn).focus(); // 숨기면 초점이 사라짐
         if (!prompt) return IDLE;
+
+        // 고개로 답할 수 있게 된 뒤부터 6초를 셈. 센서를 못 쓰면 버튼으로 답하므로 바로 셈
+        const waiting = head.state === 'off' || head.state === 'wait';
+        setText(promptTipEl, waiting ? '고개 센서가 켜지면 시작 · 버튼으로도 답하기' : '끄덕임 예 · 가로젓기 아니오');
+        if (waiting) {
+          prompt.shownAt = now;
+          barFillEl.style.transform = 'scaleX(1)';
+          return IDLE;
+        }
 
         const elapsed = now - prompt.shownAt;
         const left = Math.max(0, 1 - elapsed / SHOW_MS);
@@ -187,7 +199,7 @@ export default {
           finish(null, 'timeout');
           return IDLE;
         }
-        if (elapsed < GRACE_MS || head.state !== 'on') return 0;
+        if (elapsed < GRACE_MS || !on) return 0;
 
         samples.push({ t: now, yaw: head.yaw, pitch: head.pitch });
         const cutoff = now - WINDOW_MS;

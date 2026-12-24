@@ -4,6 +4,7 @@ import { el } from './dom.js?v=12-24-1113';
 
 const KINDS = { color: '색', shape: '모양', text: '글자' };
 const SIGNAL_MS = 2000;
+const REST_MS = 600; // 끝난 직후의 늦은 집기가 다시 시작하지 않게 무시하는 시간
 
 function shuffled(list) {
   const out = [...list];
@@ -18,6 +19,7 @@ export default {
   className: 'stack',
   mount(root) {
     let run = null; // { trials, index, log, shownAt, timer }
+    let endedAt = -Infinity;
 
     const tipEl = el('p', {
       id: 'glance-tip',
@@ -26,12 +28,15 @@ export default {
     const signalEl = el('div', { id: 'signal' });
 
     function stopRun() {
-      if (run) clearTimeout(run.timer);
+      if (!run) return;
+      clearTimeout(run.timer);
       run = null;
+      endedAt = performance.now();
       signalEl.className = '';
       signalEl.textContent = '';
       startBtn.hidden = false;
       tipEl.hidden = false;
+      startBtn.focus(); // 시작할 때 숨기며 사라진 초점
     }
 
     function finishRun() {
@@ -75,6 +80,7 @@ export default {
       text: '시작',
       on: {
         click: () => {
+          if (performance.now() - endedAt < REST_MS) return;
           const trials = Object.keys(KINDS).flatMap((kind) => [true, true, true, false].map((go) => ({ kind, go })));
           run = { trials: shuffled(trials), index: 0, log: [], shownAt: 0, timer: 0 };
           startBtn.hidden = true;
@@ -93,6 +99,7 @@ export default {
         document.addEventListener('visibilitychange', () => {
           if (document.hidden) stopRun();
         }, { signal });
+        endedAt = -Infinity;
         startBtn.focus();
       },
       leave: stopRun,
