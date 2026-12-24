@@ -50,6 +50,7 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | `log.js` | 안경 안 기록(localStorage, 외부 전송 없음)과 처리되지 않은 오류 기록 |
 | `version.txt` | 배포된 버전. 앱이 확인해 새 버전이면 다시 불러옴 |
 | `tools/bump-version.sh` | 버전을 `version.txt`·`index.html`·`conn-test.html`·모든 import 주소에 함께 넣는 스크립트 |
+| `.github/workflows/deploy.yml` | 시험을 통과하면 배포 |
 | `tests/` | 가짜 센서로 모든 화면을 드나드는 자동 시험 |
 | `pages/index.js` | 시작 화면과 묶음(데모·조작·점검)의 화면 이름 목록 |
 | `pages/dom.js` | CSP 안전 DOM 생성 도우미 |
@@ -89,6 +90,7 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 
 - 센서·통신은 쓰는 화면에서만 켬. 고개는 화면 모듈에 `head: true` 선언. 손목은 `wrist.js`에서 가져온 `useWrist`를 `mount` 반환 객체에 포함. 화면 전환 시 `app.js`가 센서 사용 시작·중지 처리. 통신은 나가거나 숨겨지면 끊음
 - 화면마다 `enter(signal)`에 새 `AbortSignal` 전달. 화면에서만 필요한 이벤트와 요청에는 `{ signal }` 사용. 나갈 때 신호 취소 후 `leave()` 호출. 타이머는 신호 취소 시 또는 `leave()`에서 정리
+- 초점이 있는 버튼을 숨기거나 `disabled`로 바꾸면 초점이 사라져 집기가 먹지 않음. 숨길 때는 다음 버튼에 초점을 주고, 잠시 못 쓰는 버튼은 `aria-disabled` 사용
 - 화면 파일은 처음 열 때 불러옴. `app.js`나 `pages/index.js`에서 화면 파일을 직접 import하지 않음
 - `head.yaw`·`wrist.yaw` 같은 각도를 기억해 두고 비교하면 `head.frameId`·`wrist.frameId`도 함께 기억. 번호가 달라지면 0점이 바뀐 것이므로 버림
 - 바뀔 때만 그림. `frame`은 다음에 그릴 때까지의 시간(ms)을 돌려주고, 입력이나 센서 값만 기다리면 `IDLE`. 그 밖의 이유로 바뀌면 `wake()` 호출. 글자는 `setText`로 바꿈
@@ -97,13 +99,13 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 
 ### 시험
 
-`node tests/run.mjs`로 모두 실행(약 25초). Node 22 이상과 Chrome 또는 Edge 필요, 외부 라이브러리와 외부 접속 없음. 이름 일부를 붙이면 그 시험만 실행. 새 화면은 드나들기 시험에 저절로 포함됨. 가짜 센서라 실제 축 방향과 화면 속도는 안경에서 확인.
+`node tests/run.mjs`로 모두 실행(약 30초). Node 22 이상과 Chrome 또는 Edge 필요, 외부 라이브러리와 외부 접속 없음. 이름 일부를 붙이면 그 시험만 실행. 새 화면은 드나들기 시험에 저절로 포함됨. 가짜 센서라 실제 축 방향과 화면 속도는 안경에서 확인.
 
-`main` 브랜치에 푸시하면 GitHub Pages로 자동 배포. 푸시 전에 시험 실행.
+`main` 브랜치에 푸시하면 GitHub Actions가 시험을 돌리고, 모두 통과했을 때만 GitHub Pages에 배포(`.github/workflows/deploy.yml`). 실패하면 공개된 버전은 그대로이고, 저장소의 [Actions](https://github.com/kmmun94/RayHud/actions)에서 실패한 실행의 `시험` 기록 확인. 푸시 전에도 시험 실행.
 
 ### 배포와 캐시
 
-GitHub Pages는 파일을 최대 10분 캐시하고, 안경은 재시작해도 그 캐시를 씀. 그래서 앱 파일을 바꾸면 푸시 전에 `tools/bump-version.sh`로 버전을 올림. 모든 파일 주소에 `?v=버전`이 붙고, 실행 중인 앱은 `version.txt` 주소에 매번 요청 시각을 붙여 캐시 없이 읽음. 연도 없는 월-일-시분 형식이라 연말을 넘어도 반년 미만 앞선 버전이면 새 주소로 다시 불러옴(화면 전환·메뉴에서 1분마다). 링 메뉴 오른쪽 아래 작은 글자가 실행 중인 버전.
+GitHub Pages는 파일을 최대 10분 캐시하고, 안경은 재시작해도 그 캐시를 씀. 그래서 앱 파일을 바꾸면 푸시 전에 `tools/bump-version.sh`로 버전을 올림. 모든 파일 주소에 `?v=버전`이 붙고, 실행 중인 앱은 `version.txt` 주소에 매번 요청 시각을 붙여 캐시 없이 읽음. 연도 없는 월-일-시분 형식이라 연말을 넘어도 반년 미만 앞선 버전이면 새 주소로 다시 불러옴(메뉴로 돌아올 때와 메뉴에서 1분마다). 쓰던 화면을 처음으로 돌려놓지 않게 메뉴와 버전 확인 화면에서만 적용하고, 다른 화면에 있으면 메뉴로 돌아올 때 적용. 버전 번호는 어디서 올려도 한국 시각. 링 메뉴 오른쪽 아래 작은 글자가 실행 중인 버전.
 
 GitHub Pages는 `?v=`와 상관없이 최신 파일을 주므로, 실행 중에 새 버전이 배포된 뒤 화면을 처음 열면 옛 파일과 섞일 수 있음. `app.js`가 불러온 파일의 버전을 확인해 섞였으면 그 화면을 쓰지 않고, 새 버전으로 다시 열거나 `다시 시도`를 보여 줌.
 
