@@ -22,7 +22,7 @@ async function hideAndShow(page) {
 
 // 메뉴 버튼이 겹치거나 화면·다른 글자를 벗어나지 않는지. 문제를 글로 돌려줌
 const ringProblems = (id) => {
-  const root = document.getElementById(id);
+  const root = document.getElementById(id) ?? fake.screen();
   const out = [];
   const box = (node) => {
     const range = document.createRange();
@@ -42,12 +42,12 @@ const ringProblems = (id) => {
   return out;
 };
 
-// 첫 항목에서 방향키만으로 모든 항목에 닿는지. 닿지 못한 항목 이름을 돌려줌
-async function unreachable(page, id) {
-  const focus = (i) => page.run((root, n) => document.querySelectorAll(`#${root} .slot`)[n].focus(), id, i);
-  const focused = () => page.run((root) => [...document.querySelectorAll(`#${root} .slot`)].indexOf(document.activeElement), id);
-  const names = await page.run((root) => [...document.querySelectorAll(`#${root} .slot`)].map((b) => b.textContent), id);
-  const seen = new Set([0]);
+// 보이는 화면의 첫 항목에서 방향키만으로 모든 항목에 닿는지. 닿지 못한 항목 이름을 돌려줌
+async function unreachable(page, buttons = '.slot', first = 0) {
+  const focus = (i) => page.run((s, n) => fake.screen().querySelectorAll(s)[n].focus(), buttons, i);
+  const focused = () => page.run((s) => [...fake.screen().querySelectorAll(s)].indexOf(document.activeElement), buttons);
+  const names = await page.run((s) => [...fake.screen().querySelectorAll(s)].map((b) => b.textContent), buttons);
+  const seen = new Set([first]);
   for (const from of seen) {
     for (const key of ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft']) {
       await focus(from);
@@ -57,6 +57,43 @@ async function unreachable(page, id) {
     }
   }
   return names.filter((_, i) => !seen.has(i));
+}
+
+// 초점이 있는 것의 글자. 아무 데도 없으면 null
+const focusText = (page) => page.run(() => (document.activeElement === document.body ? null : document.activeElement.textContent));
+
+// 지금 버전보다 하루 뒤의 버전
+function laterVersion(version) {
+  const [month, day, time] = version.split('-');
+  const at = new Date(Date.UTC(2000, month - 1, Number(day) + 1));
+  return `${String(at.getUTCMonth() + 1).padStart(2, '0')}-${String(at.getUTCDate()).padStart(2, '0')}-${time}`;
+}
+const running = (version) => document.readyState === 'complete' && document.querySelector('.ring-ver')?.textContent === version;
+
+// 모든 화면의 버튼을 하나씩 집어 보고, 그 뒤 초점이 사라진 것을 돌려줌
+async function lostFocus(page) {
+  const lost = [];
+  const ids = await page.run(async () => (await fake.module('index')).PAGES.map((p) => p.id).filter((id) => id !== 'conn')); // 다른 페이지로 이동
+  for (const id of ids) {
+    await page.go(id);
+    const count = await page.run(() => fake.screen().querySelectorAll('button').length);
+    for (let i = 0; i < count; i++) {
+      if (await page.shown() !== id) await page.go(id);
+      const name = await page.run((n) => {
+        const btn = fake.screen().querySelectorAll('button')[n];
+        btn?.focus();
+        return btn && document.activeElement === btn ? btn.textContent || btn.id : null;
+      }, i);
+      if (name === null) continue; // 숨은 버튼
+      await page.key('Enter');
+      await sleep(60);
+      // 버튼이 하나도 없는 동안(곁눈 신호의 측정 중)은 화면이 집기를 직접 받음
+      if (await page.run(() => document.activeElement === document.body
+        && [...fake.screen().querySelectorAll('button')].some((b) => b.checkVisibility()))) lost.push(`${id} · ${name}`);
+    }
+    await page.go('ring');
+  }
+  return lost;
 }
 
 export const cases = {
@@ -103,19 +140,19 @@ export const cases = {
     page.site.broken.add('twist.js');
     await page.load();
     await page.run(() => { location.hash = 'weather'; });
-    await page.until(() => document.querySelector('main:not([hidden])').id === 'load');
+    await page.until(() => fake.shown() === 'load');
     await page.go('space');
     await sleep(1000);
     assert.equal(await page.shown(), 'space');
     assert.equal(await page.run(() => fake.requests), 0);
     page.site.slow = {};
     await page.run(() => { location.hash = 'twist'; });
-    await page.until(() => document.querySelector('#load p').textContent === '화면을 불러오지 못함');
+    await page.until(() => fake.shown() === 'load' && fake.screen().querySelector('p').textContent === '화면을 불러오지 못함');
     await page.key('Enter');
-    await page.until(() => document.querySelector('#load p').textContent.startsWith('연결을 확인'));
+    await page.until(() => fake.shown() === 'load' && fake.screen().querySelector('p').textContent.startsWith('연결을 확인'));
     page.site.broken.clear();
     await page.key('Enter');
-    await page.until(() => document.querySelector('main:not([hidden])')?.id === 'twist');
+    await page.until(() => fake.shown() === 'twist');
   },
 
   async '이전 페이지 복원: 센서를 끄고 다시 시작'(page) {
@@ -162,7 +199,7 @@ export const cases = {
     await page.go('space');
     near((await page.place('[data-card=guide]'))[0], -344, 3, '공간 카드(8도)');
     await page.go('presets');
-    near((await page.place('#presets [data-slot=front]'))[0], -129, 3, '월드 프리셋(3도)');
+    near((await page.place('.presets-page [data-slot=front]'))[0], -129, 3, '월드 프리셋(3도)');
     noErrors(page);
   },
 
@@ -252,10 +289,10 @@ export const cases = {
       world: 'desk', places: { desk: { left: [-30, 5] } }, widgets: { desk: { right: 'stopwatch' } }, checks: { desk: [true] }, memoIdx: 2,
     })));
     await page.load('#presets');
-    const slot = (name) => `#presets [data-slot=${name}]`;
+    const slot = (name) => `.presets-page [data-slot=${name}]`;
     const value = (name) => page.text(`${slot(name)} .preset-main`);
     const press = (name) => page.run((s) => document.querySelector(s).click(), slot(name));
-    await page.until(() => document.querySelector('#presets [data-slot=left]'));
+    await page.until(() => document.querySelector('.presets-page [data-slot=left]'));
     await page.until((s) => document.querySelector(s).textContent === '25:00', `${slot('left')} .preset-main`);
     near((await page.place(slot('left')))[0], -1410, 40, '예전 형식의 위치');
     await press('left');
@@ -351,7 +388,7 @@ export const cases = {
     assert.equal(logs.length, 1);
     assert.match(logs[0], /^TypeError · pages\/space\.js:\d+$/);
     await page.go('logs');
-    assert.match(await page.text('#logs'), /TypeError/);
+    assert.match(await page.text('.logs-page'), /TypeError/);
   },
 
   async '메뉴: 모든 묶음과 1~12칸에서 겹치지 않고 방향키로 모두 닿음'(page) {
@@ -361,7 +398,7 @@ export const cases = {
       await page.go(id);
       if (page.shots) await page.shots(id);
       assert.deepEqual(await page.run(ringProblems, id), [], id);
-      assert.deepEqual(await unreachable(page, id), [], `${id}: 방향키로 닿지 않음`);
+      assert.deepEqual(await unreachable(page), [], `${id}: 방향키로 닿지 않음`);
     }
     // 가장 긴 이름을 넣은 가상 메뉴
     for (let n = 1; n <= 12; n++) {
@@ -379,15 +416,223 @@ export const cases = {
         ctrl.enter();
       }, n);
       assert.deepEqual(await page.run(ringProblems, 'try'), [], `${n}칸`);
-      assert.deepEqual(await unreachable(page, 'try'), [], `${n}칸: 방향키로 닿지 않음`);
+      assert.deepEqual(await unreachable(page), [], `${n}칸: 방향키로 닿지 않음`);
       if (page.shots) await page.shots(`menu-${n}`);
     }
     noErrors(page);
   },
 
+  async '메뉴: 묶음 주소로 바로 열어도 첫 칸에 초점이 있고 바로 열림'(page) {
+    const groups = await (async () => { await page.load(); return page.run(async () => (await fake.module('index')).GROUPS.map((g) => [g.id, g.pages[0]])); })();
+    for (const [id, first] of groups) {
+      await page.load(`#${id}`);
+      await sleep(300);
+      assert.equal(await focusText(page), first.title, id);
+      await page.key('Enter');
+      await page.until((to) => fake.shown() === to, first.id);
+    }
+    noErrors(page);
+  },
+
+  async '초점: 센서 없이 모든 화면의 버튼을 집은 뒤에도 남아 있음'(page) {
+    await page.load();
+    await page.run(() => { RelativeOrientationSensor.prototype.start = () => {}; });
+    assert.deepEqual(await lostFocus(page), []);
+  },
+
+  async '초점: 센서가 켜진 채 모든 화면의 버튼을 집은 뒤에도 남아 있음'(page) {
+    await page.load();
+    await page.allowHead();
+    assert.deepEqual(await lostFocus(page), []);
+  },
+
+  async '월드 프리셋: 센서를 켠 적이 없어도 밀기와 집기로 켜고 모든 버튼에 닿음'(page) {
+    await page.load();
+    await page.go('presets');
+    const dock = '.presets-dock button';
+    const index = () => page.run((s) => [...fake.screen().querySelectorAll(s)].indexOf(document.activeElement), dock);
+    const fits = async () => {
+      const [text, over] = await page.run(() => { const n = document.getElementById('presets-note'); return [n.textContent, n.scrollWidth > n.clientWidth]; });
+      assert.doesNotMatch(text, /방향키|Tab|Enter|Q\/E/);
+      assert.equal(over, false, `안내가 잘림: ${text}`);
+      return text;
+    };
+    assert.ok(await index() >= 0, '처음 초점');
+    assert.match(await fits(), /정면 맞추기를 집으면/);
+    assert.deepEqual(await unreachable(page, dock, await index()), [], '센서가 꺼져 있을 때');
+
+    // 못 켜면 밀어서 둘러보고 버튼으로 돌아옴
+    await page.run(() => { window.realStart = RelativeOrientationSensor.prototype.start; RelativeOrientationSensor.prototype.start = () => {}; });
+    await page.run(() => document.getElementById('presets-center').focus());
+    await page.key('Enter');
+    await page.until(() => document.getElementById('presets-note').textContent.startsWith('센서 값 없음'));
+    await fits();
+    await page.key('ArrowUp');
+    await page.key('ArrowUp');
+    await sleep(60);
+    assert.match(await fits(), /밀어서 둘러보기/);
+    await page.key('ArrowLeft');
+    await page.key('ArrowLeft');
+    await sleep(60);
+    near((await page.place('.presets-page [data-slot=left]'))[0], 0, 2, '왼쪽으로 두 번 민 시점');
+    await page.key('Enter');
+    assert.equal(await page.run(() => document.activeElement.id), 'presets-action');
+    await page.key('Enter');
+    await sleep(60);
+    assert.equal(await page.text('#presets-action'), '일시정지');
+
+    // 다시 집으면 켜지고, 켜진 뒤에도 모든 버튼에 닿음
+    await page.run(() => { RelativeOrientationSensor.prototype.start = window.realStart; });
+    await page.key('ArrowDown');
+    assert.equal(await page.run(() => document.activeElement.id), 'presets-center');
+    await page.key('Enter');
+    await page.until(() => fake.count('head') === 1);
+    await sleep(100);
+    await fits();
+    assert.deepEqual(await unreachable(page, dock, await index()), [], '센서가 켜진 뒤');
+    noErrors(page);
+  },
+
+  async '월드 프리셋: 카드 밖을 보고 와도 동작 버튼이 먹고, 밖에서는 실행되지 않음'(page) {
+    await page.load();
+    await page.allowHead();
+    await page.go('presets');
+    const label = () => page.text('#presets-action');
+    await page.run(() => { fake.head.yaw = -22; document.getElementById('presets-action').focus(); });
+    await page.until(() => document.getElementById('presets-action').textContent === '타이머 시작');
+    await page.run(() => { fake.head.yaw = 100; });
+    await page.until(() => document.getElementById('presets-action').textContent === '창 바라보기');
+    assert.equal(await page.run(() => document.activeElement.id), 'presets-action');
+    assert.equal(await page.run(() => document.getElementById('presets-action').getAttribute('aria-disabled')), 'true');
+    await page.key('Enter');
+    await sleep(60);
+    await page.run(() => { fake.head.yaw = -22; });
+    await sleep(100);
+    assert.equal(await label(), '타이머 시작', '밖에서 집은 뒤');
+    assert.equal(await page.run(() => document.getElementById('presets-action').getAttribute('aria-disabled')), 'false');
+    await page.key('Enter');
+    await sleep(60);
+    assert.equal(await label(), '일시정지');
+    noErrors(page);
+  },
+
+  async '고개 답장: 센서가 켜진 뒤 6초를 세고, 켜기 버튼이 숨어도 초점 유지'(page) {
+    await page.load();
+    await page.run(() => { DeviceOrientationEvent.requestPermission = async () => { await new Promise((done) => { window.grant = done; }); return 'granted'; }; });
+    await page.go('alert');
+    await sleep(6500);
+    assert.equal(await page.run(() => document.getElementById('alert-card').hidden), false, '켜기 전에 질문이 사라짐');
+    await page.run(() => document.getElementById('alert-head').focus());
+    await page.key('Enter');
+    await sleep(300);
+    await page.run(() => grant());
+    await page.until(() => document.getElementById('alert-head').hidden);
+    const began = Date.now();
+    assert.equal(await page.run(() => document.activeElement.id), 'alert-yes');
+    await page.until(() => document.getElementById('alert-card').hidden);
+    near(Date.now() - began, 6000, 400, '질문이 떠 있던 시간(ms)');
+    assert.equal(await page.run(() => document.activeElement.id), 'alert-next');
+    noErrors(page);
+  },
+
+  async '곁눈 신호: 중단되거나 끝나면 시작 버튼에 초점'(page) {
+    await page.load('#glance');
+    await page.until(() => document.getElementById('glance-start'));
+    await page.key('Enter');
+    assert.equal(await page.run(() => document.getElementById('glance-start').hidden), true);
+    await hideAndShow(page);
+    assert.equal(await page.run(() => document.activeElement.id), 'glance-start', '중단된 뒤');
+    // 끝까지. 기다리는 시간만 줄임
+    await page.run(() => {
+      const real = window.setTimeout;
+      window.setTimeout = (fn, ms, ...rest) => real(fn, ms / 50, ...rest);
+    });
+    await sleep(200);
+    await page.key('Enter');
+    await page.until(() => !document.getElementById('glance-start').hidden && document.getElementById('glance-tip').textContent.includes('실수'));
+    assert.equal(await page.run(() => document.activeElement.id), 'glance-start', '끝난 뒤');
+    await page.key('Enter'); // 마지막 신호에 늦게 집은 것
+    assert.equal(await page.run(() => document.getElementById('glance-start').hidden), false, '결과가 바로 사라짐');
+    noErrors(page);
+  },
+
+  async '새 버전: 쓰던 화면은 그대로 두고 메뉴로 돌아오면 적용, 타이머도 이어짐'(page) {
+    const next = laterVersion(page.site.now);
+    await page.load();
+    await page.run(() => localStorage.setItem('rayhud.presets', JSON.stringify({ widgets: { desk: { right: 'stopwatch' } } })));
+    await page.go('presets');
+    await page.run(() => {
+      window.mark = true;
+      for (const slot of ['left', 'right']) fake.screen().querySelector(`[data-slot=${slot}]`).click();
+    });
+    const began = Date.now();
+    page.site.next = next;
+    await hideAndShow(page);
+    await sleep(700);
+    assert.equal(await page.run(() => window.mark), true, '화면이 다시 켜질 때');
+    await page.run(() => { location.hash = 'g-demo'; });
+    await page.until(running, next);
+    await sleep(300);
+    assert.equal(await page.shown(), 'g-demo');
+    assert.equal(await focusText(page), '공간 카드');
+    await page.go('presets');
+    const passed = (Date.now() - began) / 1000;
+    const value = (name) => page.text(`.presets-page [data-slot=${name}] .preset-main`);
+    near(1500 - seconds(await value('left')), passed, 1.2, '타이머');
+    near(seconds(await value('right')), passed, 1.2, '스톱워치');
+    noErrors(page);
+  },
+
+  async '새 버전: 확인이나 이동이 늦게 끝나도 이미 연 화면을 유지'(page) {
+    const next = laterVersion(page.site.now);
+    page.site.slow['version.txt'] = 800;
+    await page.load();
+    Object.assign(page.site, { next, only: 'version.txt' }); // 화면 파일까지 바뀌면 섞인 것으로 보고 바로 옮겨 감
+    await page.run(() => { window.mark = true; });
+    await page.go('snap');
+    await sleep(1500);
+    assert.equal(await page.run(() => window.mark), true, '확인이 늦게 끝남');
+
+    page.site.slow = { 'index.html': 1500 };
+    // 확인이 끝나고 새 주소를 받는 중에 화면을 엶. 이동 중에는 밖에서 보낸 명령이 미뤄져 앱 안에서 예약
+    await page.run(() => {
+      location.hash = 'ring';
+      setTimeout(() => { location.hash = 'snap'; }, 600);
+    });
+    await sleep(3000);
+    assert.equal(await page.shown(), 'snap');
+    assert.equal(await page.run(() => window.mark), true, '이동이 늦게 끝남');
+
+    page.site.slow = {};
+    await page.run(() => { location.hash = 'update'; }); // 버전을 보여 주는 1.2초 사이에 나감
+    await page.until(() => fake.shown() === 'update' && fake.screen().textContent.includes('적용 중'));
+    await page.go('snap');
+    await sleep(1600);
+    assert.equal(await page.run(() => window.mark), true, '버전 확인에서 나감');
+    page.site.only = null;
+    await page.run(() => { location.hash = 'ring'; });
+    await page.until(running, next);
+  },
+
+  async '새 버전: 다시 열었는데 옛 파일이 오면 캐시가 풀린 뒤 다시 적용'(page) {
+    const next = laterVersion(page.site.now);
+    Object.assign(page.site, { next, only: 'version.txt' });
+    await page.load(`?v=${next}`);
+    await sleep(400);
+    assert.equal(await page.run(running, page.site.now), true, '되풀이해 다시 열지 않음');
+    page.site.only = null;
+    await page.run(() => {
+      window.mark = true;
+      const real = performance.now.bind(performance);
+      performance.now = () => real() + 12 * 60000;
+    });
+    await page.run(() => { fake.hide(true); fake.hide(false); });
+    await page.until(running, next);
+  },
+
   async '연결 시험 페이지: 오류 없이 열림'(page) {
     await page.load('conn-test.html');
-    assert.equal(await page.shown(), 'start');
+    assert.equal(await page.run(() => document.querySelector('main:not([hidden])').id), 'start');
     noErrors(page);
   },
 };

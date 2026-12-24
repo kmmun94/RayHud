@@ -91,6 +91,10 @@
   };
   Object.defineProperty(navigator, 'geolocation', { value: { getCurrentPosition: (ok, fail) => fake.geo.push([ok, fail]) } });
 
+  // 보이는 화면과 그 이름
+  fake.screen = () => document.querySelector('main:not([hidden])');
+  fake.shown = () => fake.screen()?.id.replace(/^page-/, '');
+
   // 앱이 이미 불러온 모듈. 주소의 ?v=까지 같아야 같은 모듈
   fake.module = (name) => {
     const url = performance.getEntriesByType('resource').map((e) => e.name).find((u) => new URL(u).pathname.endsWith(`/${name}.js`));
