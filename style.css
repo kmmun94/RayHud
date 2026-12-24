@@ -23,12 +23,11 @@ button:focus { outline: 5px solid #5ec8ff; outline-offset: 4px; background: #0a4
 
 /* 링 메뉴 */
 .slot {
-  position: absolute; width: 174px; height: 104px; padding: 0 10px;
-  font-size: 30px; transform: translate(-50%, -50%);
+  position: absolute; width: 174px; min-height: 0; padding: 0 6px;
+  transform: translate(-50%, -50%); /* 위치·높이·글자 크기는 항목 수에 따라 pages/ring.js가 정함 */
 }
-#g-check .slot, #g-demo .slot { width: 154px; height: 94px; padding: 0 4px; font-size: 26px; }
 .ring-ver { position: absolute; right: 12px; bottom: 8px; font-size: 14px; color: #666; }
-.ring-name { position: absolute; left: 14px; top: 14px; font-size: 28px; font-weight: 700; color: #5ec8ff; }
+.ring-name { position: absolute; left: 14px; top: 6px; font-size: 28px; font-weight: 700; color: #5ec8ff; }
 .ring-state { position: absolute; left: 0; right: 0; bottom: 8px; font-size: 20px; color: #aaa; }
 .conn-url { font-size: 20px; overflow-wrap: anywhere; }
 /* 고개·손목 방향 표시 점 */
