@@ -1,10 +1,10 @@
 // 손목 다이얼: 집어서 잡고 손목을 비틀어 조절, 놓기 직전(0.15초 전) 값으로 확정
 
-import { wrist, useWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-24-0951';
-import { IDLE } from '../loop.js?v=12-24-0951';
-import { el, setText } from './dom.js?v=12-24-0951';
-import { log } from '../log.js?v=12-24-0951';
-import { clamp, wrapDeg, prismGain, pickGoal, valueBefore } from './dial.js?v=12-24-0951';
+import { wrist, useWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-24-1113';
+import { IDLE } from '../loop.js?v=12-24-1113';
+import { el, setText } from './dom.js?v=12-24-1113';
+import { log } from '../log.js?v=12-24-1113';
+import { clamp, wrapDeg, prismGain, pickGoal, valueBefore } from './dial.js?v=12-24-1113';
 
 const TWIST_PRISM = {
   slow: 2.5, // 도/초. 이보다 느리면 흔들림으로 보고 무시

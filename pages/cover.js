@@ -1,11 +1,11 @@
 // 광고 가리기: 포스터의 두 모서리를 겨눠 집으면 그 방향에 밝은 그림을 고정(3DoF, 카메라 미사용)
 // 빛을 더하는 화면이라 어둡게 지울 수 없음. 그래서 덮개에는 검은 부분을 두지 않음
 
-import { head, startHead, HEAD_TEXT } from '../head.js?v=12-24-0951';
-import { log } from '../log.js?v=12-24-0951';
-import { IDLE } from '../loop.js?v=12-24-0951';
-import { el, setText } from './dom.js?v=12-24-0951';
-import { RAD, FOCAL, DIRS, wrap, clamp, project, offsetDirection, createView } from './world.js?v=12-24-0951';
+import { head, startHead, HEAD_TEXT } from '../head.js?v=12-24-1113';
+import { log } from '../log.js?v=12-24-1113';
+import { IDLE } from '../loop.js?v=12-24-1113';
+import { el, setText } from './dom.js?v=12-24-1113';
+import { RAD, FOCAL, DIRS, wrap, clamp, project, offsetDirection, createView } from './world.js?v=12-24-1113';
 
 const MARGIN = 1.04;    // 맞춘 크기보다 조금 크게 덮는 배율
 const MIN_DEG = 2;      // 두 모서리가 이보다 가까우면 다시 요청
