@@ -1,12 +1,12 @@
 // 순간 포착: 손목을 돌려 시간을 앞뒤로 감고, 박자가 끝나 카메라가 찍는 순간에 절정을 맞추는 게임
 // 찍는 때는 박자가 정함. 뒤로 갈수록 박자가 줄고, 손목을 멈춰도 시간이 흐름
 
-import { wrist, useWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-24-1113';
-import { log } from '../log.js?v=12-24-1113';
-import { IDLE } from '../loop.js?v=12-24-1113';
-import { el, setText } from './dom.js?v=12-24-1113';
-import { clamp } from './dial.js?v=12-24-1113';
-import { MOMENTS } from './moments.js?v=12-24-1113';
+import { wrist, useWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-24-1146';
+import { log } from '../log.js?v=12-24-1146';
+import { IDLE } from '../loop.js?v=12-24-1146';
+import { el, setText } from './dom.js?v=12-24-1146';
+import { clamp } from './dial.js?v=12-24-1146';
+import { MOMENTS } from './moments.js?v=12-24-1146';
 
 // 장마다 주어지는 박과, 손목을 멈춰도 흐르는 시간(손목 각도로 환산, 도/초)
 const SHOTS = [[6, 0], [6, 0], [5, 0], [5, 0], [5, 6], [4, 8], [4, 10], [4, 12], [3, 12], [3, 14]];

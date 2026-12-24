@@ -1,8 +1,8 @@
 // 위치·마이크·카메라 실기 권한 시험 (버튼을 눌렀을 때만 요청)
 
-import { el, setText } from './dom.js?v=12-24-1113';
-import { IDLE, wake } from '../loop.js?v=12-24-1113';
-import { log } from '../log.js?v=12-24-1113';
+import { el, setText } from './dom.js?v=12-24-1146';
+import { IDLE, wake } from '../loop.js?v=12-24-1146';
+import { log } from '../log.js?v=12-24-1146';
 
 const GEO_TIMEOUT_MS = 10000;
 const ASKING = '요청 중…';

@@ -1,8 +1,8 @@
 // 공간 카드: 카드를 집어 끌거나 고개로 옮겨 주변에 고정(3DoF)
 
-import { head, startHead } from '../head.js?v=12-24-1113';
-import { el, setText } from './dom.js?v=12-24-1113';
-import { DIRS, wrap, clamp, project, unproject, createView } from './world.js?v=12-24-1113';
+import { head, startHead } from '../head.js?v=12-24-1146';
+import { el, setText } from './dom.js?v=12-24-1146';
+import { DIRS, wrap, clamp, project, unproject, createView } from './world.js?v=12-24-1146';
 
 const EDGE = 230;       // 들고 있는 카드가 화면 가운데에서 벗어나는 한계(px)
 const DRAG_GAIN = 1;    // 밴드로 끈 거리의 배율

@@ -1,7 +1,7 @@
 // 순간 포착의 피사체. draw(g, p)는 가운데 (0, 0), 반지름 약 190 안에 그림
 // p는 0(너무 이름) → 0.5(절정) → 1(너무 늦음). 외부 파일 없이 선과 도형만 사용
 
-import { clamp } from './dial.js?v=12-24-1113';
+import { clamp } from './dial.js?v=12-24-1146';
 
 const TAU = 2 * Math.PI;
 const rgb = (c, alpha = 1) => `rgba(${c.map(Math.round).join()},${alpha.toFixed(3)})`;
