@@ -42,6 +42,7 @@ export const wrist = {
   order: '-',
   hz: 0,
   quat: null,
+  frameId: 0, // 센서를 새로 열거나 끌 때마다 증가. 달라지면 전에 기억한 각도는 쓸 수 없음
 };
 
 export const WRIST_TEXT = {
@@ -175,6 +176,13 @@ function detachSensor() {
   try { s.stop(); } catch { /* 이미 멈춘 센서 무시 */ }
 }
 
+// 센서가 바뀌면 0점도 달라짐
+function dropRef() {
+  lastQuat = null;
+  ref = null;
+  wrist.frameId++;
+}
+
 function captureRef(q) {
   const pt = pointingAngles(q);
   const gr = gravityRoll(q);
@@ -208,8 +216,7 @@ function openSensor() {
   wrist.order = order;
   settleCount = 0;
   lastTs = 0;
-  lastQuat = null;
-  ref = null;
+  dropRef();
 
   let s;
   try {
@@ -318,8 +325,7 @@ function pauseWrist() {
   detachSensor();
   wrist.hz = 0;
   wrist.quat = null;
-  lastQuat = null;
-  ref = null;
+  dropRef();
   settleCount = 0;
   lastTs = 0;
   wrist.roll = 0;

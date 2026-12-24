@@ -25,7 +25,7 @@ export default {
     let goal = 1;
     let hits = 0;
     let misses = 0;
-    let origin = null;   // 가운데로 삼은 고개 방향
+    let origin = null;   // 가운데로 삼은 고개 방향과 그때의 센서 기준 번호
     let pinchAt = -Infinity;
 
     const slotEls = SLOTS.map((s) => {
@@ -57,8 +57,8 @@ export default {
     }
 
     function track() {
-      // 켜거나 화면을 연 순간 보던 방향이 가운데
-      origin ??= { yaw: head.yaw, pitch: head.pitch };
+      // 켜거나 화면을 연 순간 보던 방향이 가운데. 센서 기준이 바뀌면 다시 잡음
+      if (origin?.frame !== head.frameId) origin = { yaw: head.yaw, pitch: head.pitch, frame: head.frameId };
       const x = head.yaw - origin.yaw;
       const y = head.pitch - origin.pitch;
       const far = Math.hypot(x, y);

@@ -24,6 +24,7 @@ export default {
   mount(root) {
     let mode = 'ready';  // ready → play → done
     let origin = { yaw: 0, pitch: 0 }; // 커서가 가운데에 오는 손목 방향
+    let frame = -1;      // origin을 잡은 손목 센서의 기준 번호
     let cursor = { x: 0, y: 0 };
     let pick = 1;
     let goal = -1;
@@ -50,11 +51,21 @@ export default {
 
     const live = () => wrist.state === 'on';
 
-    function center() {
-      recenterWrist();
+    function clearOrigin() {
       origin = { yaw: 0, pitch: 0 };
       cursor = { x: 0, y: 0 };
       history = [];
+      frame = wrist.frameId;
+    }
+
+    function center() {
+      recenterWrist();
+      clearOrigin();
+    }
+
+    // 센서가 다시 연결되면 0점이 달라져 옛 가운데와 최근 기록을 쓸 수 없음
+    function syncFrame() {
+      if (frame !== wrist.frameId) clearOrigin();
     }
 
     function nextGoal(now) {
@@ -76,6 +87,7 @@ export default {
         nextGoal(now);
         return;
       }
+      syncFrame();
       const chosen = live() ? valueBefore(history, now, BACK_MS, pick) : pick;
       if (chosen !== goal) {
         misses++;
@@ -103,6 +115,7 @@ export default {
     }
 
     function track(now) {
+      syncFrame();
       let x = wrapDeg(wrist.yaw - origin.yaw) * GAIN;
       let y = -(wrist.pitch - origin.pitch) * GAIN;
       // 화면 끝을 넘으면 기준을 끌고 감. 되돌리면 바로 반응하고, 손목 센서의 좌우 밀림도 여기서 풀림

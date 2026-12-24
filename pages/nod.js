@@ -15,7 +15,7 @@ export default {
   head: true,
   className: 'stack',
   mount(root) {
-    const dial = { value: 50, goal: 73, held: false, pitch: 0, at: 0 };
+    const dial = { value: 50, goal: 73, held: false, pitch: 0, frame: 0, at: 0 };
 
     const goalText = el('h1', { id: 'dial-goal-text' });
     const valueEl = el('div', { id: 'dial-value', className: 'huge' });
@@ -59,10 +59,12 @@ export default {
       frame(now) {
         const dt = (now - dial.at) / 1000;
         const move = head.pitch - dial.pitch;
-        if (dial.held && dt > 0 && dt < 0.2) {
+        // 센서 기준이 바뀐 순간의 차이는 고개 움직임이 아님
+        if (dial.held && dial.frame === head.frameId && dt > 0 && dt < 0.2) {
           dial.value = clamp(dial.value + move * prismGain(Math.abs(move) / dt, NOD_PRISM), 0, 100);
         }
         dial.pitch = head.pitch;
+        dial.frame = head.frameId;
         dial.at = now;
         setText(valueEl, Math.round(dial.value));
         fillEl.style.transform = `scaleX(${dial.value / 100})`;
