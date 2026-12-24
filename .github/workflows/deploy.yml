@@ -1,0 +1,49 @@
+# main에 푸시하면 시험을 돌리고, 모두 통과했을 때만 GitHub Pages에 배포
+name: 시험과 배포
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+# 푸시한 순서대로 하나씩. 진행 중인 배포는 끊지 않고, 기다리는 것은 가장 새것만 남음
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: 시험
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: node tests/run.mjs
+      # 시험한 파일을 그대로 배포
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+          include-hidden-files: true
+
+  deploy:
+    name: 배포
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v5
