@@ -1,14 +1,15 @@
 // 월드 프리셋: 데스크·외출·발표 3종 3DoF 공간, 손목 비틀기 전환 및 8종 슬롯 위젯 자유 교체
 
-import { head, startHead } from '../head.js?v=12-24-1113';
+import { head, startHead, HEAD_TEXT } from '../head.js?v=12-24-1113';
 import { wrist, useWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-24-1113';
 import { el, setText } from './dom.js?v=12-24-1113';
 import { DIRS, clamp, wrap, project, unproject, createView } from './world.js?v=12-24-1113';
 
 const STORE_KEY = 'rayhud.presets';
+const TIMER_KEY = 'rayhud.timers';
 const ACTIVE_PX = 240;         // 화면 가운데에서 이 안에 들어온 가장 가까운 카드를 활성 창으로 판정
-const LOOK_YAW = 11;           // PC 방향키 한 번의 좌우 시점 이동(도)
-const LOOK_PITCH = 10;         // PC 방향키 한 번의 상하 시점 이동(도)
+const LOOK_YAW = 11;           // 센서가 없을 때 밀기 한 번의 좌우 시점 이동(도)
+const LOOK_PITCH = 10;         // 센서가 없을 때 밀기 한 번의 상하 시점 이동(도)
 const TWIST_TRIG_DEG = 38;     // 손목 비틀기 월드 전환 임계각(도). +다음, -이전
 const TWIST_NEUTRAL_DEG = 15;  // 전환 후 중립 복귀 판정 각도(도)
 const TWIST_COOLDOWN_MS = 900; // 전환 직후 튐 방지 쿨다운(ms)
@@ -92,6 +93,17 @@ function loadStore() {
   }
 }
 
+// 타이머는 새 버전으로 다시 불러와도 이어지게 이번 실행 동안만 보관. 앱을 닫으면 사라짐
+function loadTimers() {
+  try {
+    return JSON.parse(sessionStorage.getItem(TIMER_KEY)) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+const readNumber = (value, max) => (Number.isFinite(value) ? clamp(value, 0, max) : null);
+
 function readBoolList(src, len) {
   return Array.from({ length: len }, (_, i) => Boolean(Array.isArray(src) && src[i]));
 }
@@ -138,11 +150,22 @@ export default {
     const timers = Object.fromEntries(
       WORLDS.map((w) => [w.id, { remMs: w.timerSec * 1000, totalSec: w.timerSec, running: false, endAt: 0 }]),
     );
+    const savedTimers = loadTimers();
+    for (const [id, t] of Object.entries(timers)) {
+      const src = savedTimers.timers?.[id];
+      t.remMs = readNumber(src?.remMs, t.totalSec * 1000) ?? t.remMs;
+      t.endAt = readNumber(src?.endAt, Infinity) ?? 0;
+      t.running = src?.running === true && t.endAt > 0;
+    }
     const checks = Object.fromEntries(
       WORLDS.map((w) => [w.id, readBoolList(saved.checks?.[w.id], w.checks.length)]),
     );
     const state = {
-      stopwatch: { ms: 0, running: false, startAt: 0 },
+      stopwatch: {
+        ms: readNumber(savedTimers.stopwatch?.ms, Infinity) ?? 0,
+        startAt: readNumber(savedTimers.stopwatch?.startAt, Infinity) ?? 0,
+        running: savedTimers.stopwatch?.running === true && savedTimers.stopwatch.startAt > 0,
+      },
       memoIdx: Number.isInteger(saved.memoIdx) && saved.memoIdx >= 0 ? saved.memoIdx % MEMO_LINES.length : 0,
       walkCount: Number.isInteger(saved.walkCount) && saved.walkCount >= 0 ? saved.walkCount : 0,
       cueIdx: Number.isInteger(saved.cueIdx) && saved.cueIdx >= 0 ? saved.cueIdx % STAGE_CUES.length : 0,
@@ -162,6 +185,13 @@ export default {
       } catch { /* 저장소를 못 쓰면 이번 실행에만 적용 */ }
     }
 
+    // 흐르는 동안에도 끝날 시각과 시작한 시각은 그대로라, 누를 때만 저장
+    function saveTimers() {
+      try {
+        sessionStorage.setItem(TIMER_KEY, JSON.stringify({ timers, stopwatch: state.stopwatch }));
+      } catch { /* 저장소를 못 쓰면 다시 불러올 때 사라짐 */ }
+    }
+
     const view = createView();
     let look = { yaw: 0, pitch: 0 };
     let eye = { yaw: 0, pitch: 0 };
@@ -176,7 +206,8 @@ export default {
     const headWorldEl = el('span', { id: 'presets-world-tag', className: 'presets-world-tag' });
     const headWristEl = el('span', { id: 'presets-wrist-tag', className: 'presets-wrist-tag' });
     const headActiveEl = el('span', { id: 'presets-active-tag', className: 'dof-badge' });
-    const stageEl = el('div', { id: 'presets-stage', className: 'presets-stage' });
+    // 센서가 없을 때 초점을 받아 밀기로 둘러보는 곳
+    const stageEl = el('div', { id: 'presets-stage', className: 'presets-stage', tabindex: '-1', role: 'group', 'aria-label': '둘러보기' });
     const more = {
       left: el('span', { id: 'presets-more-left', className: 'more presets-more', text: '◀' }),
       right: el('span', { id: 'presets-more-right', className: 'more presets-more', text: '▶' }),
@@ -221,11 +252,13 @@ export default {
             t.remMs = t.totalSec * 1000;
             t.running = true;
             t.endAt = Date.now() + t.remMs;
+            saveTimers();
             say('타이머 다시 시작');
             return;
           }
           t.running = !t.running;
           t.endAt = Date.now() + t.remMs;
+          saveTimers();
           say(t.running ? '타이머 시작' : '타이머 일시정지');
         },
         render() {
@@ -258,6 +291,7 @@ export default {
             sw.startAt = Date.now();
             say('스톱워치 시작');
           }
+          saveTimers();
         },
         render() {
           const sw = state.stopwatch;
@@ -437,8 +471,9 @@ export default {
       eye = view.eye;
       recenterWrist();
       wristReady = true;
-      if (head.state !== 'on' && head.state !== 'wait') startHead();
-      say('정면·손목 기준 다시 맞춤');
+      if (head.state === 'on') return say('정면·손목 기준 다시 맞춤');
+      note = ''; // 센서 상태를 안내 줄에 바로 보여 줌
+      if (head.state !== 'wait') startHead();
     }
 
     function resetWorld() {
@@ -476,6 +511,16 @@ export default {
 
     syncCardMeta();
 
+    const looking = () => document.activeElement === stageEl;
+
+    function guide() {
+      if (looking()) return '밀어서 둘러보기 · 집으면 버튼으로';
+      if (head.state === 'off') return '정면 맞추기를 집으면 고개로 둘러보기';
+      if (head.state === 'wait') return HEAD_TEXT.wait;
+      if (head.state !== 'on') return `${HEAD_TEXT[head.state]} · 맨 윗줄에서 위로 밀면 둘러보기`;
+      return `밀어서 고르고 집기${wrist.state === 'on' ? ' · 손목 비틀면 월드 전환' : ''}`;
+    }
+
     function tickTimers() {
       const now = Date.now();
       for (const t of Object.values(timers)) {
@@ -505,7 +550,7 @@ export default {
         note = '';
         wristReady = true;
         twistCooldownUntil = 0;
-        worldBtn.focus({ preventScroll: true });
+        (head.state === 'off' ? centerBtn : worldBtn).focus({ preventScroll: true }); // 꺼져 있으면 켜는 버튼부터
       },
       key(rawKey) {
         const lower = rawKey.toLowerCase();
@@ -517,9 +562,17 @@ export default {
           switchWorld(1, '키보드');
           return true;
         }
+        if (looking() && rawKey === 'Enter') {
+          actionBtn.focus({ preventScroll: true });
+          return true;
+        }
         if (!DIRS[rawKey]) return false;
-        // 실기에서 고개 센서가 켜져 있으면 엄지 밀기(방향키)를 하단 버튼 포커스 이동에 넘김
-        if (head.state === 'on') return false;
+        if (!looking()) {
+          // 밀기는 버튼 이동. 고개를 못 쓰면 맨 윗줄에서 위로 밀어 둘러보기로 넘어감
+          if (rawKey !== 'ArrowUp' || head.state === 'on' || ![worldBtn, actionBtn, swapBtn].includes(document.activeElement)) return false;
+          stageEl.focus({ preventScroll: true });
+          return true;
+        }
         const [dx, dy] = DIRS[rawKey];
         look = {
           yaw: wrap(look.yaw + dx * LOOK_YAW),
@@ -532,6 +585,7 @@ export default {
         handleWristTwist(now);
         view.update(look);
         eye = view.eye;
+        if (head.state === 'on' && looking()) worldBtn.focus({ preventScroll: true }); // 이제 고개로 둘러봄
 
         const out = { left: false, right: false, up: false, down: false };
         let bestSlot = null;
@@ -580,26 +634,19 @@ export default {
         if (activeSlot) {
           const actW = widgetOf(activeSlot);
           setText(headActiveEl, `활성: ${actW.title}`);
-          if (actW.action) {
-            actionBtn.disabled = false;
-            setText(actionBtn, actW.actionLabel());
-          } else {
-            actionBtn.disabled = true;
-            setText(actionBtn, '동작 없음');
-          }
+          setText(actionBtn, actW.action ? actW.actionLabel() : '동작 없음');
         } else {
           const fallbackW = widgetOf(lastActiveSlot);
           setText(headActiveEl, `대상: ${fallbackW.title}`);
-          actionBtn.disabled = true;
           setText(actionBtn, '창 바라보기');
         }
+        // disabled로 바꾸면 초점이 사라져 다시 켜져도 집기가 먹지 않음
+        actionBtn.setAttribute('aria-disabled', String(!(activeSlot && widgetOf(activeSlot).action)));
 
         if (now < noteUntil && note) {
           setText(noteEl, note);
         } else {
-          setText(noteEl, wrist.state === 'on'
-            ? '손목 비틀기 월드 전환 · 집기로 실행 · 위젯 교체'
-            : '방향키 시선 · Q/E 월드 전환 · Tab/Enter 실행');
+          setText(noteEl, guide());
         }
 
         // 고개·손목이 멈춰 있으면 다음에 바뀔 때까지 쉼
