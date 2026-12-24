@@ -48,6 +48,20 @@ function load() {
   };
 }
 
+// 지금 각도에서 MOVE만큼 떨어지고 REACH를 넘지 않는 절정 각도. 왼쪽과 오른쪽 가능한 범위에서만 뽑고, 없으면 가까운 쪽 끝
+export function pickPeak(from) {
+  const ranges = [
+    [Math.max(-REACH, from - MOVE[1]), Math.min(REACH, from - MOVE[0])],
+    [Math.max(-REACH, from + MOVE[0]), Math.min(REACH, from + MOVE[1])],
+  ].filter(([lo, hi]) => hi > lo);
+  let at = Math.random() * ranges.reduce((sum, [lo, hi]) => sum + hi - lo, 0);
+  for (const [lo, hi] of ranges) {
+    if (at <= hi - lo) return lo + at;
+    at -= hi - lo;
+  }
+  return from < 0 ? -REACH : REACH;
+}
+
 function shuffle(list) {
   const out = [...list];
   for (let i = out.length - 1; i > 0; i--) {
@@ -160,8 +174,7 @@ export default {
       shootAt = at + SHOTS[index][0] * beatMs;
       nextBeat = 0;
       samples = [];
-      const from = turn();
-      do goal = (Math.random() * 2 - 1) * REACH; while (Math.abs(goal - from) < MOVE[0] || Math.abs(goal - from) > MOVE[1]);
+      goal = pickPeak(turn());
       mode = 'aim';
     }
 
