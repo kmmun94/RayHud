@@ -10,3 +10,4 @@
 - 빌드 도구와 외부 라이브러리 없이 HTML·CSS·JavaScript만 사용
 - 앱 파일을 바꾸면 푸시 전에 `tools/bump-version.sh` 실행. 모든 import에 같은 `?v=`가 붙어야 하며, 다르면 모듈이 두 번 로드됨
 - 커밋 주제: [md/commit-topics.md](md/commit-topics.md)
+- 할 일: [md/todo.md](md/todo.md)
