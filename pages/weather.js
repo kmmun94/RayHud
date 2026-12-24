@@ -1,9 +1,9 @@
 // 날씨: 서울의 지금 날씨와 몇 시간 뒤, 내일, 미세먼지. 이 화면을 열었을 때만 Open-Meteo에 접속
 // 고정된 서울시청 좌표만 보냄. 위치 권한과 계정·키 미사용
 
-import { log } from '../log.js?v=12-24-0857';
-import { wake } from '../loop.js?v=12-24-0857';
-import { el, setText } from './dom.js?v=12-24-0857';
+import { log } from '../log.js?v=12-24-0951';
+import { wake } from '../loop.js?v=12-24-0951';
+import { el, setText } from './dom.js?v=12-24-0951';
 
 const PLACE = 'latitude=37.5665&longitude=126.978&timezone=Asia%2FSeoul&timeformat=unixtime';
 const FORECAST = `https://api.open-meteo.com/v1/forecast?${PLACE}&forecast_days=3`

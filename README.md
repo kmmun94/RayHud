@@ -63,6 +63,8 @@ Meta Ray-Ban Display에서 실행하는 웹 앱. 고개 움직임과 Neural Band
 | `pages/weather.js` | 서울 날씨(지금·3시간 간격·내일, 미세먼지. 이 화면만 Open-Meteo에 접속) |
 | `pages/presets.js` | 월드 프리셋(데스크·외출·발표 3종 3DoF 공간, 손목 비틀기 전환·8종 슬롯 위젯 교체) |
 | `pages/rhythm.js` | 손목 리듬(손목 비틀기와 집기로 하는 리듬게임) |
+| `pages/snap.js` | 순간 포착(손목으로 시간을 감아 박자에 맞춰 절정의 순간을 찍는 게임) |
+| `pages/moments.js` | 순간 포착의 피사체 8종 그림 |
 | `pages/headpick.js` | 고개 고르기(고개를 돌린 쪽 칸 고르기) |
 | `pages/nod.js` | 고개 다이얼 |
 | `pages/glance.js` | 곁눈 신호 |

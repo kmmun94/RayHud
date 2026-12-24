@@ -12,6 +12,7 @@ export const GROUPS = [
       { id: 'rhythm', title: '손목 리듬' },
       { id: 'height', title: '높이 재기' },
       { id: 'weather', title: '서울 날씨' },
+      { id: 'snap', title: '순간 포착' },
     ],
   },
   {

@@ -1,11 +1,11 @@
 // 화면 라우터. 주소의 # 뒤가 화면 이름, 뒤로 가기는 브라우저 기록 사용
 
-import { createRing } from './pages/ring.js?v=12-24-0857';
-import { setDraw } from './loop.js?v=12-24-0857';
-import { log } from './log.js?v=12-24-0857';
-import { el } from './pages/dom.js?v=12-24-0857';
-import { useHead } from './head.js?v=12-24-0857';
-import { HOME, GROUPS, PAGES } from './pages/index.js?v=12-24-0857';
+import { createRing } from './pages/ring.js?v=12-24-0951';
+import { setDraw } from './loop.js?v=12-24-0951';
+import { log } from './log.js?v=12-24-0951';
+import { el } from './pages/dom.js?v=12-24-0951';
+import { useHead } from './head.js?v=12-24-0951';
+import { HOME, GROUPS, PAGES } from './pages/index.js?v=12-24-0951';
 
 const SLOW_MS = 200; // 이보다 빨리 불러오면 안내 없이 바로 바꿈
 // 실행 중인 버전은 app.js 주소의 ?v=, 배포된 버전은 version.txt

@@ -1,9 +1,9 @@
 // 머리 3DoF + 손목 뉴럴 밴드 3DoF 실시간 시험 화면
 
-import { head, startHead, recenter, HEAD_TEXT } from '../head.js?v=12-24-0857';
-import { wrist, useWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-24-0857';
-import { IDLE } from '../loop.js?v=12-24-0857';
-import { el, setText } from './dom.js?v=12-24-0857';
+import { head, startHead, recenter, HEAD_TEXT } from '../head.js?v=12-24-0951';
+import { wrist, useWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-24-0951';
+import { IDLE } from '../loop.js?v=12-24-0951';
+import { el, setText } from './dom.js?v=12-24-0951';
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 

@@ -1,11 +1,11 @@
 // 높이 재기: 물건의 바닥과 꼭대기를 차례로 겨눠 집으면 눈높이와 고개 각도로 거리와 높이를 계산
 // 바닥이 평평하고 같은 높이에 서 있을 때의 어림값. 카메라 미사용
 
-import { head, headSetup, startHead, HEAD_TEXT } from '../head.js?v=12-24-0857';
-import { log } from '../log.js?v=12-24-0857';
-import { IDLE } from '../loop.js?v=12-24-0857';
-import { el, setText } from './dom.js?v=12-24-0857';
-import { RAD, DIRS, wrap, clamp, project } from './world.js?v=12-24-0857';
+import { head, headSetup, startHead, HEAD_TEXT } from '../head.js?v=12-24-0951';
+import { log } from '../log.js?v=12-24-0951';
+import { IDLE } from '../loop.js?v=12-24-0951';
+import { el, setText } from './dom.js?v=12-24-0951';
+import { RAD, DIRS, wrap, clamp, project } from './world.js?v=12-24-0951';
 
 const EYE = { min: 80, max: 210, first: 160 }; // 눈높이(cm)
 const MIN_DOWN = 3;     // 바닥을 이보다 덜 내려다보면 너무 먼 것으로 봄(도)
