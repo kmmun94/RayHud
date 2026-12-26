@@ -50,7 +50,7 @@ export default {
   className: 'height-page',
   mount(root) {
     const set = load();  // level: 수평을 볼 때 센서가 주는 각도, setup: 그때의 센서 설정
-    let mode = 'idle';   // idle → base → top → done, idle → mirror
+    let mode = 'idle';   // idle → base → top → done, idle·done → mirror, base·top → idle(위로 밀기)
     let look = { yaw: 0, pitch: 0 }; // 센서가 없을 때 방향키로 옮긴 시점
     let eye = look;
     let frame = null;    // 잰 방향의 기준 번호. 바뀌면 처음부터
@@ -178,14 +178,15 @@ export default {
 
     function tip() {
       if (head.state === 'wait') return HEAD_TEXT.wait;
-      const noHead = live() ? '' : `\n${HEAD_TEXT[head.state]}. 밀어서 시점 이동`;
+      // 센서가 있으면 처음으로 가는 방법. 없으면 밀기가 시점 이동이라 센서 상태
+      const after = live() ? '\n위로 밀면 처음으로' : `\n${HEAD_TEXT[head.state]}. 밀어서 시점 이동`;
       if (mode === 'idle') return `${note ? `${note}\n` : ''}아래로 밀면 수평 맞추기${leveled() ? '(맞춰 둠)' : '(더 정확)'}`;
       if (mode === 'mirror' && !live()) return `${HEAD_TEXT[head.state]}. 집으면 다시 켜기\n위로 밀면 처음으로`;
       if (mode === 'mirror') return note || '거울 속 내 눈을 십자에 맞추고 집기';
-      if (mode === 'base') return `${note || '물건이 바닥에 닿은 곳을 겨누고 집기'}${noHead}`;
-      if (mode === 'top' && aside(eye)) return `옆으로 벗어남. 겨눈 바닥 바로 위로${noHead}`;
-      if (mode === 'top') return `${note || '바로 위 꼭대기를 겨누고 집기'}${noHead}`;
-      return `눈높이 ◀ ${set.eye}cm ▶ · 집으면 다시`;
+      if (mode === 'base') return `${note || '물건이 바닥에 닿은 곳을 겨누고 집기'}${after}`;
+      if (mode === 'top' && aside(eye)) return `옆으로 벗어남. 겨눈 바닥 바로 위로${after}`;
+      if (mode === 'top') return `${note || '바로 위 꼭대기를 겨누고 집기'}${after}`;
+      return `눈높이 ◀ ${set.eye}cm ▶ · 집으면 다시\n아래로 밀면 수평 맞추기`;
     }
 
     // 바닥에서 꼭대기(재는 중이면 십자)까지의 세로선. 바닥을 겨눈 쪽에 고정
@@ -216,7 +217,7 @@ export default {
           if (dx) {
             set.eye = clamp(set.eye + dx, EYE.min, EYE.max);
             save();
-          } else if (mode === 'idle' && dy < 0) {
+          } else if (dy < 0) {
             if (!live() && head.state !== 'wait') startHead();
             begin('mirror');
           }
@@ -224,6 +225,8 @@ export default {
           if (dy > 0) begin('idle');
         } else if (!live()) {
           look = { yaw: wrap(look.yaw + dx), pitch: clamp(look.pitch + dy, -80, 80) };
+        } else if (dy > 0) {
+          begin('idle');
         }
         return true;
       },

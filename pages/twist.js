@@ -13,6 +13,7 @@ const TWIST_PRISM = {
 };
 const COMMIT_BACK_MS = 150; // 놓으려고 집는 순간의 손목 튐 회피 (약 0.15초 전 값 확정)
 const HISTORY_KEEP_MS = 400;
+const TIP = '집어서 잡고, 손목을 비틀어 목표에 맞춘 뒤 다시 집기';
 
 export default {
   className: 'stack twist-page',
@@ -22,6 +23,7 @@ export default {
       goal: 73,
       held: false,
       roll: 0,
+      frame: 0, // roll을 잰 때의 wrist.frameId. 다르면 0점이 바뀐 것
       at: 0,
       history: [],
     };
@@ -32,7 +34,7 @@ export default {
     const fillEl = el('div', { id: 'twist-fill', className: 'dial-fill' });
     const goalBar = el('div', { id: 'twist-goal', className: 'dial-goal' });
     const barEl = el('div', { id: 'twist-dial', className: 'dial-track' }, fillEl, goalBar);
-    const tipEl = el('p', { id: 'twist-tip', text: '집어서 잡고, 손목을 비틀어 목표에 맞춘 뒤 다시 집기' });
+    const tipEl = el('p', { id: 'twist-tip', text: TIP });
 
     const grabBtn = el('button', {
       id: 'twist-grab',
@@ -45,6 +47,7 @@ export default {
             dial.held = true;
             recenterWrist();
             dial.roll = wrist.roll;
+            dial.frame = wrist.frameId;
             dial.at = now;
             dial.history = [{ t: now, value: dial.value }];
             log('다이얼', `잡기 · 값 ${Math.round(dial.value)} · ${WRIST_TEXT[wrist.state]}`);
@@ -84,6 +87,7 @@ export default {
       enter() {
         dial.held = false;
         dial.history = [];
+        tipEl.textContent = TIP;
         grabBtn.focus();
       },
       leave() {
@@ -107,13 +111,15 @@ export default {
       frame(now) {
         const dt = (now - dial.at) / 1000;
         const move = wrapDeg(wrist.roll - dial.roll);
-        if (dial.held && wrist.state === 'on' && dt > 0 && dt < 0.2) {
+        // 센서를 다시 열어 0점이 바뀐 순간의 차이는 손목 움직임이 아님
+        if (dial.held && wrist.state === 'on' && dial.frame === wrist.frameId && dt > 0 && dt < 0.2) {
           dial.value = clamp(dial.value + move * prismGain(Math.abs(move) / dt, TWIST_PRISM), 0, 100);
           dial.history.push({ t: now, value: dial.value });
           const cutoff = now - HISTORY_KEEP_MS;
           while (dial.history.length > 1 && dial.history[0].t < cutoff) dial.history.shift();
         }
         dial.roll = wrist.roll;
+        dial.frame = wrist.frameId;
         dial.at = now;
 
         setText(valueEl, Math.round(dial.value));

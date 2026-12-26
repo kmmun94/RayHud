@@ -202,6 +202,7 @@ export default {
     let flashUntil = 0;
     let note = '';
     let noteUntil = 0;
+    let audio = null; // 타이머가 끝날 때 소리. 브라우저가 사용자 동작을 요구해 타이머를 시작할 때 엶
 
     const headWorldEl = el('span', { id: 'presets-world-tag', className: 'presets-world-tag' });
     const headWristEl = el('span', { id: 'presets-wrist-tag', className: 'presets-wrist-tag' });
@@ -219,6 +220,40 @@ export default {
     function say(text) {
       note = text;
       noteUntil = performance.now() + 3500;
+    }
+
+    // 소리는 앱에서 만들고 파일을 쓰지 않음. 못 쓰면 안내만
+    function openAudio() {
+      try {
+        audio ??= new AudioContext();
+        audio.resume().catch(() => {});
+      } catch {
+        audio = null;
+      }
+    }
+
+    function closeAudio() {
+      audio?.close().catch(() => {});
+      audio = null;
+    }
+
+    function chime() {
+      openAudio(); // 다른 화면에 있는 동안 끝났으면 여기서 엶. 허락되지 않으면 소리 없이 안내만
+      const ctx = audio;
+      ctx?.resume().then(() => {
+        if (audio !== ctx || ctx.state !== 'running') return;
+        [880, 1175].forEach((freq, i) => {
+          const t = ctx.currentTime + i * 0.18;
+          const osc = ctx.createOscillator();
+          const amp = ctx.createGain();
+          osc.frequency.value = freq;
+          amp.gain.setValueAtTime(0.25, t);
+          amp.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+          osc.connect(amp).connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.3);
+        });
+      }, () => {});
     }
 
     function currentWorld() {
@@ -248,6 +283,7 @@ export default {
         action() {
           tickTimers();
           const t = timers[worldId];
+          openAudio(); // 집은 순간에 열어야 끝날 때 소리가 남
           if (t.remMs <= 0) {
             t.remMs = t.totalSec * 1000;
             t.running = true;
@@ -521,12 +557,17 @@ export default {
       return `밀어서 고르고 집기${wrist.state === 'on' ? ' · 손목 비틀면 월드 전환' : ''}`;
     }
 
+    // 끝난 타이머는 안내와 소리. 다른 화면에 있거나 숨긴 동안 끝났으면 돌아왔을 때
     function tickTimers() {
       const now = Date.now();
-      for (const t of Object.values(timers)) {
+      for (const [id, t] of Object.entries(timers)) {
         if (!t.running) continue;
         t.remMs = clamp(t.endAt - now, 0, t.totalSec * 1000);
-        if (t.remMs === 0) t.running = false;
+        if (t.remMs > 0) continue;
+        t.running = false;
+        saveTimers(); // 다시 불러와도 또 알리지 않음
+        say(`${WORLDS.find((w) => w.id === id).name} 타이머 끝`);
+        chime();
       }
       if (state.stopwatch.running) state.stopwatch.ms = Math.max(0, now - state.stopwatch.startAt);
     }
@@ -546,6 +587,7 @@ export default {
 
     return {
       useWrist,
+      leave: closeAudio,
       enter() {
         note = '';
         wristReady = true;

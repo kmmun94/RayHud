@@ -45,6 +45,9 @@ function grade(value, limits) {
 
 const deg = (v) => `${Math.round(v) || 0}°`; // -0°를 0°로
 const ok = (...values) => values.every(Number.isFinite);
+const rows = (list, size) => Array.isArray(list) && list.length > 0
+  && list.every((row) => Array.isArray(row) && row.length === size && ok(...row));
+const pickAir = (air) => (Array.isArray(air) && air.length === 2 && ok(...air) ? air : null);
 
 async function getJson(url, signal) {
   const res = await fetch(url, {
@@ -67,12 +70,14 @@ function pickForecast({ current: c, hourly: h, daily: d }) {
   return data;
 }
 
+// 저장값이 깨졌으면 버림. 칸 모양과 숫자까지 확인해 그리다 멈추지 않게 함
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(STORE_KEY));
     const age = Date.now() - s.at;
-    const valid = age >= 0 && age < KEEP_MS && ok(...Object.values(s.now)) && Array.isArray(s.hours) && Array.isArray(s.days);
-    return valid ? s : null;
+    const n = s.now;
+    const valid = age >= 0 && age < KEEP_MS && ok(n?.temp, n?.feel, n?.code) && rows(s.hours, 4) && rows(s.days, 5);
+    return valid ? { at: s.at, now: { temp: n.temp, feel: n.feel, code: n.code }, hours: s.hours, days: s.days, air: pickAir(s.air) } : null;
   } catch {
     return null;
   }
@@ -100,6 +105,7 @@ export default {
   mount(root) {
     let data = null;   // { at, now, hours, days, air }
     let request = null;
+    let busy = false;  // 날씨를 받는 중. 미세먼지만 남으면 false
     let failed = '';
     let nextAt = 0;    // 다음에 저절로 받을 시각
 
@@ -127,6 +133,11 @@ export default {
     function cancel() {
       request?.abort();
       request = null;
+      busy = false;
+    }
+
+    function store() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch { /* 이번 실행에만 */ }
     }
 
     async function refresh() {
@@ -136,17 +147,22 @@ export default {
       const timer = setTimeout(() => mine.abort(), TIMEOUT_MS);
       mine.signal.addEventListener('abort', () => clearTimeout(timer), { once: true });
       failed = '';
+      busy = true;
       wake();
+      // 미세먼지는 따로 받아, 늦거나 실패해도 날씨를 먼저 보여 줌
+      const air = getJson(AIR, mine.signal).then(({ current: c }) => pickAir([c?.pm10, c?.pm2_5])).catch(() => null);
       try {
-        // 미세먼지만 실패하면 날씨는 그대로 보여 줌
-        const [forecast, air] = await Promise.all([
-          getJson(FORECAST, mine.signal).then(pickForecast),
-          getJson(AIR, mine.signal).then(({ current: c }) => (ok(c.pm10, c.pm2_5) ? [c.pm10, c.pm2_5] : null)).catch(() => null),
-        ]);
+        const forecast = pickForecast(await getJson(FORECAST, mine.signal));
         if (request !== mine) return;
-        data = { at: Date.now(), ...forecast, air };
+        data = { at: Date.now(), ...forecast, air: data?.air ?? null }; // 새 미세먼지가 올 때까지 앞 값
         nextAt = data.at + FRESH_MS;
-        try { localStorage.setItem(STORE_KEY, JSON.stringify(data)); } catch { /* 이번 실행에만 */ }
+        busy = false;
+        store();
+        wake();
+        const fresh = await air;
+        if (request !== mine) return;
+        data.air = fresh;
+        store();
       } catch (err) {
         if (request !== mine) return;
         failed = navigator.onLine === false ? '연결 없음' : '받지 못함';
@@ -157,13 +173,13 @@ export default {
         mine.abort();
         if (request === mine) {
           request = null;
+          busy = false;
           wake();
         }
       }
     }
 
     function render(now) {
-      const busy = Boolean(request);
       const has = Boolean(data);
       const at = has ? `${CLOCK.format(data.at)} 기준` : '';
       setText(timeEl, busy ? '받는 중…' : failed ? [failed, at].filter(Boolean).join(' · ') : at);

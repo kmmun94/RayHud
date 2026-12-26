@@ -65,6 +65,7 @@ export default {
     let qIdx = 0;
     let prompt = null; // { text, shownAt }
     let samples = [];
+    let sampleFrame = 0; // samples를 모은 head.frameId. 다르면 기준이 바뀐 것
 
     const badgeEl = el('span', { id: 'alert-state', className: 'dof-badge', text: HEAD_TEXT[head.state] });
 
@@ -188,6 +189,7 @@ export default {
         setText(promptTipEl, waiting ? '고개 센서가 켜지면 시작 · 버튼으로도 답하기' : '끄덕임 예 · 가로젓기 아니오');
         if (waiting) {
           prompt.shownAt = now;
+          samples = [];
           barFillEl.style.transform = 'scaleX(1)';
           return IDLE;
         }
@@ -201,6 +203,11 @@ export default {
         }
         if (elapsed < GRACE_MS || !on) return 0;
 
+        // 정면을 다시 맞추거나 센서가 바뀐 앞뒤 값을 섞으면 움직임으로 잘못 봄
+        if (sampleFrame !== head.frameId) {
+          samples = [];
+          sampleFrame = head.frameId;
+        }
         samples.push({ t: now, yaw: head.yaw, pitch: head.pitch });
         const cutoff = now - WINDOW_MS;
         while (samples.length && samples[0].t < cutoff) samples.shift();

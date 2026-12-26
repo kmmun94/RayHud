@@ -12,12 +12,12 @@ import { MOMENTS } from './moments.js?v=12-24-1146';
 const SHOTS = [[6, 0], [6, 0], [5, 0], [5, 0], [5, 6], [4, 8], [4, 10], [4, 12], [3, 12], [3, 14]];
 const HOLD_BEATS = 2;     // 찍은 사진을 보여 주는 박
 const SPAN = 70;          // 피사체의 처음부터 끝까지에 해당하는 손목 각도(도)
-const PERFECT = 3;        // 판정 오차(도)
+const PERFECT = 3;        // 판정 오차(도). 밴드가 없으면 한 번 미는 각도에 맞춤
 const GOOD = 7;
 const REACH = 35;         // 절정을 두는 범위. 시작 자세에서 좌우(도)
 const MOVE = [15, 45];    // 지금 손목에서 절정까지 돌릴 각도(도)
 const TURN_MAX = 80;
-const KEY_STEP = 3;       // 밴드가 없을 때 한 번 밀어 돌리는 각도(도)
+const KEY_STEP = 8;       // 밴드가 없을 때 한 번 밀어 돌리는 각도(도). 작으면 후반의 흐르는 시간을 못 따라감
 const BACK_MS = 80;       // 찍기 직전 이 시간 안에서 가장 잘 맞은 때를 사진으로 씀
 const PINCH_GAP = 300;    // 집기가 반복 입력으로 들어와도 한 번으로 처리
 const STALL_MS = 1500;    // 화면이 이만큼 멈추면 게임 중단
@@ -203,7 +203,9 @@ export default {
     function shoot() {
       const miss = samples.reduce((best, s) => (Math.abs(s.miss) < Math.abs(best) ? s.miss : best), samples.at(-1).miss);
       const off = Math.abs(miss);
-      const grade = off <= PERFECT ? 'perfect' : off <= GOOD ? 'good' : miss < 0 ? 'early' : 'late';
+      // 밀기는 KEY_STEP 단위라 절정과 최대 그 반만큼 어긋날 수 있음
+      const [perfect, good] = byWrist ? [PERFECT, GOOD] : [KEY_STEP / 2, KEY_STEP];
+      const grade = off <= perfect ? 'perfect' : off <= good ? 'good' : miss < 0 ? 'early' : 'late';
       photos.push({ moment: subjects[index], p: 0.5 + miss / SPAN, grade, off });
       shutter();
       if (grade === 'perfect') [784, 1047].forEach((f, i) => tone(f, performance.now() + 120 + i * 90, 0.3, 0.2));

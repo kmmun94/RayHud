@@ -32,18 +32,19 @@ const SPEEDS = [
 ];
 const STORE_KEY = 'rayhud.rhythm';
 
+// 최고 기록은 빠르기별. 예전에 숫자 하나로 저장한 기록은 그때 고른 빠르기의 기록으로 옮김
 function load() {
-  try {
-    const s = JSON.parse(localStorage.getItem(STORE_KEY)) ?? {};
-    return {
-      turn: Number.isFinite(s.turn) && Math.abs(s.turn) >= MIN_TURN ? s.turn : 0,
-      late: Number.isFinite(s.late) ? clamp(s.late, -LATE_MAX, LATE_MAX) : 0,
-      speed: SPEEDS[s.speed] ? s.speed : 0,
-      best: Number.isFinite(s.best) ? s.best : 0,
-    };
-  } catch {
-    return { turn: 0, late: 0, speed: 0, best: 0 };
-  }
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(STORE_KEY)) ?? {}; } catch { /* 기본값 */ }
+  const speed = SPEEDS[s.speed] ? s.speed : 0;
+  const best = SPEEDS.map((_, i) => (Number.isFinite(s.best?.[i]) ? s.best[i] : 0));
+  if (Number.isFinite(s.best)) best[speed] = s.best;
+  return {
+    turn: Number.isFinite(s.turn) && Math.abs(s.turn) >= MIN_TURN ? s.turn : 0,
+    late: Number.isFinite(s.late) ? clamp(s.late, -LATE_MAX, LATE_MAX) : 0,
+    speed,
+    best,
+  };
 }
 
 const median = (list) => [...list].sort((a, b) => a - b)[Math.floor(list.length / 2)];
@@ -63,6 +64,7 @@ export default {
     let offs = [];       // 집기 오차(ms). 늦으면 +
     let pinchAt = -Infinity;
     let frameAt = 0;
+    let byWrist = false; // 이번 판을 손목으로 시작했는지
     let note = '';
     let result = '';
     let audio = null;
@@ -144,6 +146,7 @@ export default {
       startAt = now + 600;
       nextBeat = 0;
       frameAt = now;
+      byWrist = live();
       [combo, bestCombo, hits, offs, trail, note, result] = [0, 0, 0, [], [], '', ''];
       if (!live()) lane = 1;
       for (const n of notes) n.judged = '';
@@ -153,20 +156,20 @@ export default {
     function finish() {
       mode = 'done';
       const rate = Math.round((hits / notes.length) * 100);
-      const fresh = rate > set.best;
-      if (fresh) set.best = rate;
+      const fresh = rate > set.best[set.speed];
+      if (fresh) set.best[set.speed] = rate;
       // 집는 음표를 3개 이상 맞힌 판에서 집기 늦음을 배움. 이미 보정한 만큼에 더함
       const late = offs.length >= 3 ? Math.round(median(offs)) : 0;
       set.late = clamp(set.late + late, -LATE_MAX, LATE_MAX);
       save();
-      result = `${rate}%${fresh ? ' 최고 기록' : ` · 최고 ${set.best}%`}\n연속 ${bestCombo} · ${SPEEDS[set.speed].name}`;
-      log('리듬', `${live() ? '손목' : '방향키'} · ${SPEEDS[set.speed].name} · ${hits}/${notes.length} · 연속 ${bestCombo} · 집기 오차 ${late}ms · 보정 ${set.late}ms`);
+      result = `${rate}%${fresh ? ' 최고 기록' : ` · 최고 ${set.best[set.speed]}%`}\n연속 ${bestCombo} · ${SPEEDS[set.speed].name}`;
+      log('리듬', `${byWrist ? '손목' : '방향키'} · ${SPEEDS[set.speed].name} · ${hits}/${notes.length} · 연속 ${bestCombo} · 집기 오차 ${late}ms · 보정 ${set.late}ms`);
       closeAudio();
     }
 
-    function stop() {
+    function stop(why = '') {
       mode = 'ready';
-      note = '';
+      note = why;
       closeAudio();
     }
 
@@ -283,11 +286,11 @@ export default {
         setText(msgEl, `손목을 오른쪽으로\n편한 만큼 비튼 채 집기${note ? `\n${note}` : ''}`);
         setText(tipEl, '');
       } else if (live() && !set.turn) {
-        setText(msgEl, '먼저 손목 맞추기\n손목을 편하게 두고 집기');
+        setText(msgEl, `${note ? `${note}\n` : ''}먼저 손목 맞추기\n손목을 편하게 두고 집기`);
         setText(tipEl, '');
       } else {
         const how = live() ? '파란 음표: 그 줄로 손목 비틀기' : '파란 음표: 좌우로 밀어 줄 맞추기';
-        setText(msgEl, mode === 'done' ? `${result}\n집으면 다시` : `${note ? `${note}. ` : ''}편하게 두고 집어서 시작\n${how}\n주황 음표: 줄 맞추고 박자에 집기`);
+        setText(msgEl, mode === 'done' ? `${result}\n집으면 다시` : `${note ? `${note}\n` : ''}편하게 두고 집어서 시작\n${how}\n주황 음표: 줄 맞추고 박자에 집기`);
         setText(tipEl, `◀ 빠르기 ${speed} ▶${live() ? ' · 아래로 밀면 손목 다시 맞추기' : ''}`);
       }
     }
@@ -296,14 +299,14 @@ export default {
       useWrist,
       enter(signal) {
         document.addEventListener('visibilitychange', () => {
-          if (document.hidden && mode === 'play') stop();
+          if (document.hidden && mode === 'play') stop('화면이 꺼져 멈췄어요');
         }, { signal });
         mode = 'ready';
         note = '';
         lane = 1;
         mainBtn.focus({ preventScroll: true });
       },
-      leave: stop,
+      leave: () => stop(),
       key(key) {
         if (key === 'Enter' && document.activeElement !== mainBtn) {
           pinch();
@@ -325,7 +328,8 @@ export default {
         return true;
       },
       frame(now) {
-        if (mode === 'play' && now - frameAt > STALL_MS) stop();
+        if (mode === 'play' && now - frameAt > STALL_MS) stop('화면이 멈춰 중단했어요');
+        else if (mode === 'play' && byWrist !== live()) stop('밴드 연결이 바뀌어 멈췄어요');
         frameAt = now;
         updateLane(now);
         if (mode === 'play') step(now);

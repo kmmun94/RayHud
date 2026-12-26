@@ -137,7 +137,7 @@ export default {
       closeStream(micStream);
       micStream = null;
       if (audioCtx) {
-        try { audioCtx.close(); } catch { /* 이미 닫힌 컨텍스트 무시 */ }
+        try { audioCtx.close().catch(() => {}); } catch { /* 이미 닫힌 컨텍스트는 거부, 옛 구현은 바로 오류 */ }
         audioCtx = null;
       }
       analyser = null;

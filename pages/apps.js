@@ -107,17 +107,22 @@ export default {
       catsWrap.append(btn);
     }
 
+    // 쪽 버튼은 초점을 그대로 둠. 넘길 쪽이 없으면 disabled 대신 aria-disabled(초점이 사라지지 않게)
+    const pageClick = (delta) => (e) => {
+      if (e.currentTarget.getAttribute('aria-disabled') === 'true') return;
+      movePage(delta, false);
+    };
     const prevBtn = el('button', {
       id: 'apps-prev',
       type: 'button',
       text: '◀ 이전',
-      on: { click: () => movePage(-1) },
+      on: { click: pageClick(-1) },
     });
     const nextBtn = el('button', {
       id: 'apps-next',
       type: 'button',
       text: '다음 ▶',
-      on: { click: () => movePage(1) },
+      on: { click: pageClick(1) },
     });
 
     root.append(
@@ -144,14 +149,14 @@ export default {
       metaEl.textContent = `${app.url}\n안 열리면 Meta AI 앱에서 이 주소를 바로가기로 추가`;
     }
 
-    function movePage(delta) {
+    function movePage(delta, focusSelected = true) {
       const list = filtered();
       const totalPages = Math.max(1, Math.ceil(list.length / PER_PAGE));
       page = (page + delta + totalPages) % totalPages;
       const slice = list.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE);
       if (slice.length) selectedId = slice[0].id;
       persist();
-      render(true);
+      render(focusSelected);
     }
 
     function selectItem(app, linkEl) {
@@ -228,8 +233,8 @@ export default {
 
       badgeEl.textContent = `${list.length}개`;
       pageInfoEl.textContent = `${page + 1} / ${totalPages}`;
-      prevBtn.disabled = totalPages <= 1;
-      nextBtn.disabled = totalPages <= 1;
+      prevBtn.setAttribute('aria-disabled', String(totalPages <= 1));
+      nextBtn.setAttribute('aria-disabled', String(totalPages <= 1));
 
       if (focusSelected) {
         (focusNode || listWrap.firstElementChild || catButtons.get(cat))?.focus();

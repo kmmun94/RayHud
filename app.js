@@ -8,9 +8,11 @@ import { useHead } from './head.js?v=12-24-1146';
 import { HOME, GROUPS, PAGES } from './pages/index.js?v=12-24-1146';
 
 const SLOW_MS = 200; // 이보다 빨리 불러오면 안내 없이 바로 바꿈
+const STUCK_MS = 10000; // 응답이 이만큼 멈추면 다시 시도 화면
 // 실행 중인 버전은 app.js 주소의 ?v=, 배포된 버전은 version.txt
 const RUNNING = new URL(import.meta.url).searchParams.get('v');
 const app = document.getElementById('app');
+app.textContent = ''; // 앱을 못 불러왔을 때만 보이는 index.html의 안내
 const views = {};
 let current = null; // 보이는 화면
 let lifetime = null; // 현재 화면의 이벤트와 비동기 작업을 한 번에 정리
@@ -67,7 +69,15 @@ async function show() {
   if (!views[name] && pages.get(name).mount) mount(name, pages.get(name));
   if (!views[name]) {
     const slow = setTimeout(() => showLoading('불러오는 중…'), SLOW_MS);
-    const cancel = () => clearTimeout(slow);
+    // import는 취소할 수 없어 기다리는 동안 다시 시도를 보여 줌. 늦게라도 받으면 그 화면을 엶
+    const stuck = setTimeout(() => {
+      log('화면', `${name} 불러오기 응답 없음`);
+      showLoading('응답이 없음', true);
+    }, STUCK_MS);
+    const cancel = () => {
+      clearTimeout(slow);
+      clearTimeout(stuck);
+    };
     signal.addEventListener('abort', cancel, { once: true });
     let error = null;
     try { await load(name, signal); } catch (err) { error = err; }
@@ -97,8 +107,11 @@ function enter(name) {
   lifetime = new AbortController();
   useHead(Boolean(views[name].head)); // enter보다 먼저 켜야 화면이 센서를 다시 요청하지 않음
   views[name].ctrl?.useWrist?.(true);
-  views[name].ctrl?.enter?.(lifetime.signal);
-  setDraw(views[name].ctrl?.frame, pages.get(name)?.title);
+  try {
+    views[name].ctrl?.enter?.(lifetime.signal);
+  } finally {
+    setDraw(views[name].ctrl?.frame, pages.get(name)?.title); // enter에서 난 오류는 log.js가 기록하고, 그림은 새 화면으로
+  }
 }
 
 // 불러오기가 늦거나 실패했을 때만 보이는 화면
@@ -138,10 +151,10 @@ async function retryLoading() {
     const all = await Promise.all([...new Set([...files, new URL(pageUrl(id), import.meta.url).href])]
       .map((url) => fetch(url, { cache: 'reload', signal: controller.signal })));
     if (!all.every((res) => res.ok)) throw new Error('status');
-    if (!signal.aborted) location.reload();
+    if (!signal.aborted && current === 'load') location.reload(); // 멈췄던 화면 파일이 그사이 왔으면 그 화면을 씀
   } catch {
     cancel();
-    if (!signal.aborted) showLoading('연결을 확인하고 다시 시도하세요', true);
+    if (!signal.aborted && current === 'load') showLoading('연결을 확인하고 다시 시도하세요', true);
   } finally {
     clearTimeout(timer);
     signal.removeEventListener('abort', cancel);
@@ -194,7 +207,7 @@ function holdUpdate() {
   clearTimeout(applyTimer);
   window.stop(); // 이미 시작한 이동 취소
   reloading = false;
-  report('새 버전 있음 · 메뉴로 돌아가면 적용');
+  report('새 버전 있음 · 메뉴로 돌아가면 적용', updateStatus[1]); // 적용 중에 받은 배포 버전
 }
 
 function applyUpdate(next, again) {

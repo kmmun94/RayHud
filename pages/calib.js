@@ -8,6 +8,7 @@ import { IDLE } from '../loop.js?v=12-24-1146';
 import { el, setText } from './dom.js?v=12-24-1146';
 
 const MIN_DEG = 8; // 이보다 덜 돌리면 다시 요청
+const DONE_MS = 1500; // 맞춘 뒤 공간 카드로 넘어가기 전에 결과를 보여 주는 시간
 
 const STEPS = [
   '정면을 보고 집기',
@@ -22,6 +23,7 @@ export default {
   mount(root, ctx) {
     let step = 0;
     let note = '';
+    let leaving = 0; // 공간 카드로 넘어가는 타이머
 
     const stepEl = el('div', { className: 'big' });
     const askEl = el('p', { role: 'status' });
@@ -38,6 +40,7 @@ export default {
     root.append(el('h1', { text: '센서 맞추기' }), stepEl, askEl, valEl, goBtn, headRow, otherRow);
 
     async function next() {
+      if (leaving) return;
       if (head.state !== 'on') {
         await startHead();
         note = '센서를 켰어요. 정면을 보고 다시 집기';
@@ -79,20 +82,26 @@ export default {
         recenter();
         log('맞추기', `끝 · ${head.axis}`);
         note = '맞췄어요. 공간 카드는 처음 배치로 한 번 되돌리면 좋아요';
-        step = 0;
-        ctx.open('space');
+        leaving = setTimeout(() => {
+          leaving = 0;
+          ctx.open('space');
+        }, DONE_MS);
       }
     }
 
     return {
-      enter() {
+      enter(signal) {
         step = 0;
         note = '';
+        signal.addEventListener('abort', () => {
+          clearTimeout(leaving);
+          leaving = 0;
+        }, { once: true });
         goBtn.focus();
       },
       frame() {
         setText(stepEl, `${step + 1} / ${STEPS.length}`);
-        setText(askEl, note ? `${STEPS[step]}\n${note}` : STEPS[step]);
+        setText(askEl, leaving ? note : note ? `${STEPS[step]}\n${note}` : STEPS[step]);
         setText(valEl, head.state === 'on'
           ? `좌우 ${head.yaw.toFixed(0)}° · 상하 ${head.pitch.toFixed(0)}°`
           : HEAD_TEXT[head.state]);

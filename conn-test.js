@@ -169,8 +169,9 @@ function send(me, value) {
     me.waiting.delete(id);
     if (value) {
       row('sent', `${value} · 응답 없음`, 'bad');
-      row('peer', '응답 없음', 'bad');
+      row('peer', '응답 없음 · 코드 확인', 'bad');
       row('rtt', '-');
+      if (role === 'phone') $('rejoin').hidden = false; // 코드를 잘못 넣었을 수 있음
     }
   }, REPLY_MS);
   me.waiting.set(id, item);
@@ -208,6 +209,7 @@ function run(as, room) {
   code = room;
   $('role').textContent = as === 'glasses' ? '안경 · 휴대폰에 입력할 코드' : '휴대폰 · 코드';
   $('code').textContent = room;
+  $('rejoin').hidden = true;
   show('run');
   connect();
 }
@@ -226,6 +228,14 @@ $('as-phone').addEventListener('click', () => { show('join'); $('code-in').focus
 $('join-go').addEventListener('click', join);
 $('code-in').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); join(); } });
 $('again').addEventListener('click', connect);
+$('rejoin').addEventListener('click', () => {
+  stop();
+  show('join');
+  $('join-msg').textContent = '';
+  $('code-in').value = code;
+  $('code-in').select();
+  $('code-in').focus();
+});
 for (const btn of document.querySelectorAll('[data-send]')) {
   btn.addEventListener('click', () => { if (link?.step === 'ready') send(link, Number(btn.dataset.send)); });
 }

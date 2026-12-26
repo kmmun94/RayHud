@@ -9,6 +9,10 @@ const MAX = 200;
 let items = [];
 try { items = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { items = []; }
 if (!Array.isArray(items)) items = [];
+// 깨진 항목은 버림. 기록 화면이 그리다 멈추지 않게 함
+const valid = (x) => x !== null && typeof x === 'object' && Number.isFinite(x.t) && typeof x.k === 'string' && typeof x.m === 'string';
+let changed = !items.every(valid);
+items = items.filter(valid).slice(-MAX);
 
 // 구버전의 위치 결과에는 좌표나 장치가 돌려준 오류 원문이 붙어 있음.
 // 다른 기록과 발생 시각은 유지하고, 위치는 성공·실패만 남김.
@@ -20,9 +24,7 @@ function message(kind, text) {
   return text;
 }
 
-let changed = false;
 for (const item of items) {
-  if (!item || typeof item.m !== 'string') continue;
   const safe = message(item.k, item.m);
   if (safe !== item.m) {
     item.m = safe;

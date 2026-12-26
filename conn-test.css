@@ -17,4 +17,4 @@
 #run dd.wait { color: #ffd479; }
 #run button { min-height: 72px; }
 #run button:disabled { opacity: 0.35; }
-#again { min-height: 60px; font-size: 24px; }
+#again, #rejoin { min-height: 60px; font-size: 24px; }

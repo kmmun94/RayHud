@@ -1,6 +1,6 @@
 // 고개 다이얼: 집어서 잡고 끄덕여 조절, 천천히 움직이면 정밀
 
-import { head, startHead, recenter } from '../head.js?v=12-24-1146';
+import { head, startHead, recenter, HEAD_TEXT } from '../head.js?v=12-24-1146';
 import { IDLE } from '../loop.js?v=12-24-1146';
 import { el, setText } from './dom.js?v=12-24-1146';
 import { clamp, prismGain, pickGoal } from './dial.js?v=12-24-1146';
@@ -10,19 +10,21 @@ const NOD_PRISM = {
   fast: 15,  // 도/초. 이보다 빠르면 전체 배율
   gain: 4,   // 전체 배율에서 1도당 값
 };
+const TIP = '집어서 잡고, 끄덕여 목표에 맞춘 뒤 다시 집기';
 
 export default {
   head: true,
   className: 'stack',
   mount(root) {
     const dial = { value: 50, goal: 73, held: false, pitch: 0, frame: 0, at: 0 };
+    let tip = TIP;
 
     const goalText = el('h1', { id: 'dial-goal-text' });
     const valueEl = el('div', { id: 'dial-value', className: 'huge' });
     const fillEl = el('div', { id: 'dial-fill', className: 'dial-fill' });
     const goalBar = el('div', { id: 'dial-goal', className: 'dial-goal' });
     const barEl = el('div', { id: 'dial', className: 'dial-track' }, fillEl, goalBar);
-    const tipEl = el('p', { id: 'nod-tip', text: '집어서 잡고, 끄덕여 목표에 맞춘 뒤 다시 집기' });
+    const tipEl = el('p', { id: 'nod-tip' });
 
     const grabBtn = el('button', {
       id: 'grab',
@@ -30,14 +32,15 @@ export default {
       text: '잡기',
       on: {
         click: () => {
-          if (head.state === 'off') startHead(); // 처음 잡을 때 센서 켜기
+          // 처음 잡을 때 센서 켜기. 거부됐거나 값이 없었으면 잡을 때마다 다시 요청
+          if (head.state !== 'on' && head.state !== 'wait') startHead();
           dial.held = !dial.held;
           if (dial.held) {
-            tipEl.textContent = '고개를 끄덕여 조절. 천천히 움직이면 정밀';
+            tip = '고개를 끄덕여 조절. 천천히 움직이면 정밀';
             return;
           }
           const miss = Math.abs(Math.round(dial.value) - dial.goal);
-          tipEl.textContent = miss <= 1 ? '맞춤! 새 목표 시작' : `${miss} 차이. 다시 잡아 조절`;
+          tip = miss <= 1 ? '맞춤! 새 목표 시작' : `${miss} 차이. 다시 잡아 조절`;
           if (miss <= 1) dial.goal = pickGoal(dial.value);
         },
       },
@@ -48,6 +51,7 @@ export default {
     return {
       enter() {
         dial.held = false;
+        tip = TIP;
         recenter();
         grabBtn.focus();
       },
@@ -70,6 +74,9 @@ export default {
         fillEl.style.transform = `scaleX(${dial.value / 100})`;
         goalBar.style.left = `${dial.goal}%`;
         setText(goalText, `목표 ${dial.goal}`);
+        // 센서를 못 쓰면 이유와 밀어서 조절하는 방법
+        const noHead = head.state === 'denied' || head.state === 'none';
+        setText(tipEl, noHead ? `${HEAD_TEXT[head.state]} · 잡은 채 위아래로 밀어 조절` : tip);
         setText(grabBtn, dial.held ? '놓기' : '잡기');
         root.classList.toggle('held', dial.held);
         return dial.held ? 0 : IDLE;
