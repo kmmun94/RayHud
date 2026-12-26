@@ -1,11 +1,11 @@
 // 센서 맞추기: 정면 → 오른쪽 → 위를 차례로 보고 집으면 머리 축과 부호를 저절로 맞춤. 아래에 직접 바꾸는 설정
 // 안경의 센서 축 기준이 문서에 없어, 실제로 돌려 본 방향으로 정함
 
-import { head, startHead, recenter, swapAxis, swapSource, flipYaw, flipPitch, HEAD_TEXT } from '../head.js?v=12-24-1146';
-import { flipWristYaw } from '../wrist.js?v=12-24-1146';
-import { log } from '../log.js?v=12-24-1146';
-import { IDLE } from '../loop.js?v=12-24-1146';
-import { el, setText } from './dom.js?v=12-24-1146';
+import { head, startHead, recenter, swapAxis, swapSource, flipYaw, flipPitch, HEAD_TEXT } from '../head.js?v=12-26-1651';
+import { flipWristYaw } from '../wrist.js?v=12-26-1651';
+import { log } from '../log.js?v=12-26-1651';
+import { IDLE } from '../loop.js?v=12-26-1651';
+import { el, setText } from './dom.js?v=12-26-1651';
 
 const MIN_DEG = 8; // 이보다 덜 돌리면 다시 요청
 const DONE_MS = 1500; // 맞춘 뒤 공간 카드로 넘어가기 전에 결과를 보여 주는 시간

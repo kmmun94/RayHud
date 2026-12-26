@@ -1,11 +1,11 @@
 // 손목 리듬: 내려오는 음표에 맞춰 손목을 비틀어 줄을 고르고, 주황 음표는 박자에 집기
 // 손목 비틀기는 중력 기준이라 오래 해도 밀리지 않음. 소리는 앱에서 만들고 파일을 쓰지 않음
 
-import { wrist, useWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-24-1146';
-import { log } from '../log.js?v=12-24-1146';
-import { IDLE } from '../loop.js?v=12-24-1146';
-import { el, setText } from './dom.js?v=12-24-1146';
-import { clamp } from './dial.js?v=12-24-1146';
+import { wrist, useWrist, recenterWrist, WRIST_TEXT } from '../wrist.js?v=12-26-1651';
+import { log } from '../log.js?v=12-26-1651';
+import { IDLE } from '../loop.js?v=12-26-1651';
+import { el, setText } from './dom.js?v=12-26-1651';
+import { clamp } from './dial.js?v=12-26-1651';
 
 // 한 글자가 한 박. l·c·r은 왼쪽·가운데·오른쪽 줄, 대문자는 집는 음표, 점은 쉼
 const CHART = [

@@ -1,8 +1,8 @@
 // 입력 확인: 숫자 올리기, 고개 각도·원본 값, 화면 속도 표시. 축·부호 설정은 센서 맞추기 화면
 
-import { head, startHead, HEAD_TEXT } from '../head.js?v=12-24-1146';
-import { stats, results } from '../loop.js?v=12-24-1146';
-import { el, setText } from './dom.js?v=12-24-1146';
+import { head, startHead, HEAD_TEXT } from '../head.js?v=12-26-1651';
+import { stats, results } from '../loop.js?v=12-26-1651';
+import { el, setText } from './dom.js?v=12-26-1651';
 
 // 드랍은 50ms를 넘긴 프레임 수(loop.js)
 const speed = (s) => `${Math.round((s.frames * 1000) / s.ms)}fps · 드랍 ${s.late} · 최대 ${Math.round(s.max)}ms`;

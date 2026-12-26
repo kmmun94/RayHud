@@ -2,8 +2,8 @@
 // 공식 가이드: RelativeOrientationSensor({ sensorId: 'emg-wrist' }),
 // __imuQuatWrapped 감지 및 __imuQuatOrder(기본 wxyz) 변환 후 W3C [x, y, z, w]로 처리
 
-import { log } from './log.js?v=12-24-1146';
-import { wake } from './loop.js?v=12-24-1146';
+import { log } from './log.js?v=12-26-1651';
+import { wake } from './loop.js?v=12-26-1651';
 
 const RAD = Math.PI / 180;
 const FOREARM_AXIS = [0, 1, 0]; // 밴드 로컬 +Y: 전완이 가리키는 축
